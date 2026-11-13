@@ -291,9 +291,13 @@ When a list price changes or Schematic corrects one, Schematic reprices the even
 
 Each environment has a rate sheet of per-token prices you set for a provider and model. A rate sheet price takes precedence over Schematic's list price, so add one when you pay a negotiated rate, or when you call a model Schematic has no list price for, such as a Gemini model or one you host yourself. The rate sheet sets only what calls cost you, and credit burns still use the rates on the plan.
 
-To manage the rate sheet in the app, mouse over **Catalog**, select **Credits**, and open the **Model Prices** tab. The table lists the price in effect today for each provider, model and currency, per million tokens. It shows Schematic's list prices and your rate sheet together, and marks your rate sheet's prices with an **Account** tag. Admins click **Add Price** and enter the provider, the model, the currency, a **Starts On** date, and a price per million tokens for each token type. The form converts each price to a per-token rate, and the start date takes effect at midnight UTC. On an **Account** row, **Edit** in the row menu changes the prices only, and **Delete** removes the price. List prices cannot be edited.
+To manage the rate sheet in the app, mouse over **Catalog**, select **Credits**, and open the **Model Prices** tab. The table lists the price in effect today for each provider, model and currency, per million tokens. It shows Schematic's list prices and your rate sheet together, and marks your rate sheet's prices with an **Account** tag.
 
-To add a price through the API, call [Create account inference cost rate](/api-reference/events/create-account-inference-cost-rate) with a secret API key, or ask the Schematic MCP server, which uses its `create_inference_cost_rate` tool. Changing the rate sheet through the MCP server requires an admin.
+Admins click **Add Price** and enter the provider and model as your events report them, the currency, a **Starts On** date, and a price per million tokens for any of **Input**, **Cached Input**, **Cache Creation Input** and **Output**. Leave a price blank when the model does not charge for that token type, and fill in at least one. The form converts each price to a per-token rate, and the start date takes effect at midnight UTC. When the rate sheet already has a price for the same model and currency on that date, the form shows "A price for this model and currency already starts on this date."
+
+On an **Account** row, **Edit** in the row menu changes the prices and leaves the provider, model, currency and start date as they are. **Delete** asks you to confirm, then removes the price. List prices have no row menu. In the app and through the MCP server, only admins can add, edit or delete a price.
+
+To add a price through the API, call [Create account inference cost rate](/api-reference/events/create-account-inference-cost-rate) with a secret API key, or ask the Schematic MCP server, which uses its `create_inference_cost_rate` tool.
 
 ```bash title="cURL"
 curl -X POST https://api.schematichq.com/inference-rate-sheet \
