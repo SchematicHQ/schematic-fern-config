@@ -1,10 +1,10 @@
 ---
 title: Credit Log
-description: The company's recent credit activity, newest first. What drew credits and who, plus grants, top-ups and expiries, with the full log a click away.
+description: The company's recent credit activity, newest first, with draws and who made them, plus grants, top-ups and expiries, and a full log that pages back through the rest.
 slug: components/drop-in/credit-log
 ---
 
-`CreditLog` renders the signed-in company's recent credit activity, newest first: what drew credits and who, plus grants, top-ups and expiries. A few rows show at first, and "See full log" opens a table that pages back through the rest. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+`CreditLog` renders the signed-in company's recent credit activity, newest first: draws and who made them, plus grants, top-ups and expiries. A few rows show at first, and "See full log" opens a table that pages back through the rest. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
 
 ## Usage
 
@@ -49,7 +49,7 @@ Under each row, the time reads "Today, 3:40 PM", "Yesterday, 3:40 PM", or "Oct 2
 
 "See full log" shows when there are more rows than `limit`, or more on the server. It opens a table in place with Date, Activity, By, and Amount columns, and a Credit column before Amount when the rows name their credit. "Load more" fetches the next page until the server has nothing older, and disables while a page is on the wire. "See less" collapses back to `limit` rows.
 
-Long names in the By and Credit columns stop at two lines with an ellipsis, and show in full on hover. A table too wide for the card scrolls sideways, and takes keyboard focus so it can. In a card narrower than 30rem, the table stacks each row: the activity and the amount, then the date, who, and credit beneath.
+Long names in the By and Credit columns stop at two lines with an ellipsis, and show in full on hover. A table too wide for the card scrolls sideways, and takes keyboard focus so a keyboard user can scroll it. In a card narrower than 30rem, the table stacks each row: the activity and the amount, then the date, who, and credit beneath.
 
 Pass `onSeeAll` or `seeAllUrl` to send the customer to a page of your own instead. The button then reads "See all", and the table never opens in place.
 
