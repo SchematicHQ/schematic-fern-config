@@ -17,31 +17,6 @@ Billing entities are most common in sales-led motions where the contract and the
 
 In all of these cases the alternative is to collapse everyone into a single company record, which means giving up separate plans, separate entitlements, and separate usage reporting. Billing entities let you keep that separation while consolidating payment.
 
-## Modeling a parent organization and its sub-groups
-
-When a university's departments each buy a plan, or an enterprise's teams each subscribe, you create one Schematic company per department or team. Each sub-group's company has its own keys, plan, entitlements, and usage. Your app passes the sub-group's company keys to `identify` and to every flag check, so a department on Starter and a department on Enterprise see different features in the same product, and each department's usage counts against its own limits. You also create the parent organization as a company when it pays for any sub-group or has a plan of its own.
-
-### Choosing who pays
-
-You choose the payer for each subscription, so one parent organization can have some sub-groups that pay for themselves and others it pays for:
-
-| Who pays | How you set it up |
-|----------|-------------------|
-| The sub-group | Start the subscription on the sub-group's company the usual way. The sub-group's own Stripe customer and payment method are charged, and the parent company has no part in billing. |
-| The parent organization | Start the sub-group's subscription with the parent as its billing entity, as described in [Setting up a billing entity](#setting-up-a-billing-entity). The parent's payment method is charged, and the parent's **Subscription** tab lists every subscription it pays for. |
-
-Stripe issues a separate invoice for each subscription, so a parent that pays for ten departments receives ten invoices each billing period, all charged to its payment method.
-
-### How the parent relates to its sub-groups
-
-Schematic links a parent to a sub-group through the subscriptions the parent pays for. Each sub-group's entitlements come from its own plan, so a plan on the parent grants nothing to its sub-groups, and usage that a sub-group tracks counts only against that sub-group's limits.
-
-To group sub-groups that pay for themselves, or to target every sub-group of one organization with a flag, store the parent's ID on each sub-group as a company trait, such as `parent_organization_id`, when you upsert the company. [Flag rules](/feature-management/flags) can then match on that trait.
-
-A person who works in more than one sub-group can be a member of each sub-group's company. Your app identifies the company the person is acting in, and that company's plan decides what they can use.
-
-When the parent pays, it decides whether its sub-groups can change their own plan in components. See [Letting subscribing companies change their own plan](#letting-subscribing-companies-change-their-own-plan).
-
 ## How it works
 
 When you assign a billing entity to a company:
@@ -118,10 +93,8 @@ The paying company's **Subscription** tab gains a **Subscriptions billed to this
 
 The billing entity decides whether the companies it pays for can change their own plan and add-ons in [components](/components/overview). The **Let these companies change their own plan** switch sits above the **Subscriptions billed to this company** table on the billing entity's **Subscription** tab, and it applies to every subscription that company pays for.
 
-| Setting | What a subscribing company can do in components |
-|---------|-------------------------------------------------|
-| Off (the default) | Cancel its subscription. A plan or add-on change returns "Another company pays for this subscription, so it can't be changed here. Ask them to change it." |
-| On | Change its plan and add-ons. The billing entity's payment method is charged, and the subscribing company's own cards are never used. |
+- With the switch off, which is the default, a subscribing company can only cancel its subscription in components. A plan or add-on change returns "Another company pays for this subscription, so it can't be changed here. Ask them to change it."
+- With the switch on, a subscribing company can change its plan and add-ons in components. The billing entity's payment method is charged, and the subscribing company's own cards are never used.
 
 With either setting, your team can change a subscribing company's plan from **Manage Plan**, and your backend can change it through `POST /manage-plan` with a secret key. The billing entity is charged in both cases.
 
