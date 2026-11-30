@@ -139,6 +139,23 @@ Because the customer had usage in 2 different tiers, they paid the flat fee pric
 
 ![Volume pricing](../../assets/images/billing/ubp-entitlement-configuration-graduated-pricing-2.png)
 
+### Tiered and overage prices on a trait-based feature
+
+A tiered or overage entitlement on a trait-based feature bills the company's trait value as the quantity on its Stripe subscription. Checkout sets the starting quantity from the trait, and Schematic updates the subscription item each time the trait changes after that, so your application only has to keep the trait current. A daily job that sends a member count keeps the Stripe quantity in step with it.
+
+Schematic waits about 60 seconds after a trait changes, then writes the trait's latest value to Stripe. Several changes inside that window become one update, and Schematic sends nothing when the quantity on the subscription already matches.
+
+The entitlement's price behavior decides how Stripe bills each quantity change:
+
+| Price behavior | How Stripe bills a quantity change |
+| --- | --- |
+| Tiered | Without proration. Stripe records the new quantity and invoices nothing mid-term, and the renewal invoice bills the quantity in place at renewal at its tier. |
+| Overage | With proration. Stripe invoices the prorated difference when the quantity changes. |
+
+To bill a change in a count such as seats or members at renewal rather than mid-term, price the feature with a tiered entitlement. While a subscription is [paused](/catalog/managing-company-plans#pausing-a-subscription), both behaviors update the quantity without proration.
+
+Schematic updates only companies whose plan or add-ons include the entitlement and that have a Stripe subscription. A custom plan created with **Duplicate from plan** copies the plan's entitlements, so when it copies the tiered or overage entitlement, its quantity follows the trait as well.
+
 ### Credit burndown
 
 Checkout our [Credit Burndown Docs](/billing/credit-burndown).
