@@ -69,13 +69,13 @@ This is ideal for scenarios where many customers will fall into the plan's quota
 
 ![Steps 5-9](../../assets/images/billing/ubp-entitlement-configuration-overage-2.png)
 
-#### Overage on quarterly and yearly prices
+#### Monthly overage on quarterly and yearly plans
 
-Stripe's metered price applies one allowance to each billing period and does not reset it inside the period. If Stripe billed a monthly allowance on a yearly price, a customer who stays under the limit every month would still be charged at renewal for the year's usage past a single month's allowance. Schematic bills these entitlements monthly instead.
+A plan can charge its price quarterly or yearly and still give each company a monthly allowance, with overage billed every month. For example, a yearly plan can include 10,000 API calls a month and charge for each call past that at the end of every month, while the plan itself renews once a year.
 
-When Stripe is connected and a plan has a quarterly or yearly price, Schematic saves each overage entitlement on an event-based feature with a monthly period to be billed monthly. At the end of each month, Schematic measures that month's usage against the allowance and invoices any overage on its own Stripe invoice, separate from the plan's invoice. The month follows the date the allowance resets. Every subscription to the plan is billed this way, including subscriptions on the plan's monthly price.
+To set this up with Stripe connected, give the plan a quarterly or yearly price and add an overage entitlement on an event-based feature with a monthly period. The editor confirms the setup with a note: "This plan has a quarterly or yearly price, so overage on this monthly allowance is assessed each month and invoiced separately from the plan, for every subscription."
 
-The editor shows a note when this applies: "This plan has a quarterly or yearly price, so overage on this monthly allowance is assessed each month and invoiced separately from the plan, for every subscription."
+At the end of each month, Schematic measures that month's usage against the allowance and invoices any overage on its own Stripe invoice, separate from the plan's invoice. The month follows the date the allowance resets. Every subscription to the plan is billed this way, including subscriptions on the plan's monthly price.
 
 Schematic applies this when you create, edit, or copy an entitlement, and when you add a quarterly or yearly price to a plan version. Restoring an entitlement or creating a new plan version keeps the billing each entitlement was saved with. A subscription that already carries the entitlement's Stripe metered price keeps it, and Stripe continues to bill that subscription's overage at the end of its billing period.
 
