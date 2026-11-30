@@ -73,11 +73,20 @@ Additionally, when changing plans, Schematic will use Stripe's proration logic t
 
 ### Usage when a plan changes
 
-Stripe bills pay-as-you-go, overage, and tiered prices in arrears, at the end of each billing period. When a company changes plans partway through a period, the usage so far is billed in one of three ways, depending on the kind of change:
+Stripe bills pay-as-you-go, overage, and tiered prices in arrears, at the end of each billing period. When a company changes plans partway through a period, the kind of change decides what happens to the billing period and to the usage so far:
 
-- The change keeps the billing period, and Stripe bills the usage at the end of the period at the new plan's prices.
-- The change starts a new billing period, and Stripe bills the usage on the change's own invoice at the current plan's prices. The new plan's usage starts at zero.
-- There is no usage to bill, because the current plan has no usage prices.
+| Change | Billing period | Usage so far this period |
+| --- | --- | --- |
+| [Upgrade](#upgrade) | Keeps the current period and renewal date | Billed when the period ends, at the new plan's prices. Usage of a feature the new plan does not charge for is never billed. |
+| [Upgrade](#upgrade) to a longer billing period, or from a plan whose prices are all $0 | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
+| [Upgrade from a trial](#upgrade-from-a-trial) | Starts a new period on the day of the change | None to bill, because a plan with a trial has no usage prices |
+| [Subscribe](#subscribe) from a free plan | Starts a new period on the day of the change | None to bill, because a free plan has no usage prices |
+| [Downgrade](#downgrade) | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
+| [Scheduled downgrade](#scheduled-downgrades) | Runs to its end, and the new plan starts with the next period | Billed on the renewal invoice, at the current plan's prices |
+| [Unsubscribe](#unsubscribe) to a free plan, or cancel immediately | Ends on the day of the change | Billed on a final invoice that day |
+| [Cancel at the end of the billing period](#unsubscribe) | Runs to its end | Billed on the final invoice when the period ends |
+
+When a change starts a new period, the new plan's usage starts at zero.
 
 The **Subscription changes** pane in Manage Plan shows the outcome before you save. Its **Usage-Based** section lists each usage price on the new selection with the usage so far this period and what it costs, priced through the tiers for a tiered price.
 
