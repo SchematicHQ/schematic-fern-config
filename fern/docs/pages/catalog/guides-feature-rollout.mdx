@@ -20,9 +20,9 @@ The rollout saves your choices each time you move between steps. If you close it
 
 The first step, "Select plans to roll out to", lists the plans that do not have the feature, with each plan's price and company count. Tick the plans you want, or use the checkbox on the **Standard Plans** header to select all of them. The line under the list counts the plans you selected and the companies on them.
 
-The list covers standard plans. Add-ons and custom plans take the feature from their own pages.
+Standard plans are listed under **Standard Plans**. Members with the **Custom Plans** permission also see a **Custom Plans** group, which lists the custom plans that do not have the feature. Add-ons take the feature from their own pages.
 
-A plan that already has a draft in progress carries a pill such as "Draft V4 (publish manually)". That draft holds changes you have not published, so the rollout adds the feature to it and leaves the publishing to you. You publish the draft from the plan page and choose its migration there.
+A plan that already has a draft in progress shows its draft version and a **Publish manually** pill. That draft holds changes you have not published, so the rollout adds the feature to it and leaves the publishing to you. You publish the draft from the plan page and choose its migration there.
 
 ## Step 2: Configure plans
 
@@ -38,7 +38,9 @@ Opening a plan accepts the entitlement it shows. **Continue** stays disabled unt
 
 ### Migration
 
-The **Migration** card decides what happens to the companies already on the plan. Each plan gets its own answers to three questions.
+The **Migration** card opens with **Publish when the rollout applies**, which is on by default. Turn it off to add the feature to a new draft of the plan instead, and publish that draft yourself from the plan's page. A plan left in draft starts no migration.
+
+With publishing on, the card decides what happens to the companies already on the plan. Each standard plan gets its own answers to three questions.
 
 "When should companies migrate?" sets the timing.
 
@@ -67,11 +69,35 @@ A rollout migrates companies from the plan's current published version. Companie
 
 For a plan with a draft in progress, the **Migration** card tells you to publish the draft from the plan page and configure its migration there.
 
+### Custom plan migration
+
+A custom plan has one company, so its **Migration** card asks when that company moves and how the price difference is billed, the same choices you make when you publish a new version of a custom plan.
+
+"When does … company move to the new version?" sets the timing.
+
+| Option | What happens |
+| --- | --- |
+| Immediately | The default. The company moves when the rollout publishes. |
+| End of current period | The company moves at its renewal, with no proration. |
+| Specific date | The company moves at the start of the day you pick in **Move Date**, and keeps the current price until then. |
+
+"How should the billing change be handled?" appears for **Immediately** and **Specific date**, and applies only if the new version changes what the company pays.
+
+| Option | What happens |
+| --- | --- |
+| Prorate on the next invoice | The default for an immediate move. The difference is added to the company's next scheduled invoice. |
+| Prorate and invoice immediately | The difference for the rest of the period is invoiced right away, on the plan's current payment terms. On a specific date, this option reads **Prorate and invoice on the move date**. |
+| Don't prorate | The default for a move on a specific date. The company keeps paying the current price until its next renewal. |
+
+Once you set a custom plan's migration, a banner offers to apply it to the other custom plans in the rollout. It copies the migration only. When a custom plan has a scheduled version still waiting to take effect, or a version waiting for its invoice to be paid, the card shows the reason and the plan fails at publish until you resolve it.
+
 ## Step 3: Review changes
 
 The third step, "Review changes", shows one row per plan with the version change (for example V3 to V4), the entitlement the plan gains, its migration, and its company count. Hover a row to read the full summary for that plan.
 
-Check the totals under the table, then click **Publish**. Each new version goes live as soon as it publishes and replaces the prior version in checkout and in catalog configuration. A rollout never leaves these versions as drafts.
+Check the totals under the table, then click **Publish**. Each new version goes live as soon as it publishes and replaces the prior version in checkout and in catalog configuration. Only plans you set not to publish stay as drafts.
+
+When custom plans are in the rollout, the review also lists the companies that will be invoiced as soon as you publish, and the custom plans that will fail, each with its reason.
 
 ## Step 4: Publish
 
@@ -85,6 +111,8 @@ The results screen lists each plan with its version and a status:
 | Publishing… | The plan's new version is publishing now. |
 | Published | The new version is live. The status also reports the migration, such as "Published · migrating 12 of 40 companies" or "Published · migration scheduled". |
 | Merged into draft (publish from the plan page) | The plan had a draft, and the feature was added to it. |
+| Left in draft (publish from the plan's page) | You turned off **Publish when the rollout applies**, and the feature was added to a new draft. |
+| Left in draft (finalize from the custom plan's page) | The rollout added the feature to a draft of the custom plan without publishing it, because you turned off publishing or because publishing needs your input. The reason appears under the status. |
 | Skipped (already entitled) | Someone added the feature to this plan while the rollout was open. |
 | Failed | The plan did not publish. The error appears under the status. |
 
@@ -96,7 +124,7 @@ When the rollout finishes, **View migrations** opens the feature's **Migrations*
 
 The **Migrations** tab on the feature lists every migration its rollouts started, one row per plan, with the status, progress, strategy, and scheduled date. Click a row to see each company's progress and retry the companies that failed.
 
-Migrations set to the end of the billing period stay pending until each company renews. To move one sooner or call it off, open that plan's own **Migrations** tab and choose **Complete Migration Right Now** or **Cancel Scheduled Migration** from the row's menu.
+Migrations set to the end of the billing period or a specific date stay pending until each company renews or the date arrives. To move one sooner or call it off, open that plan's own **Migrations** tab and choose **Complete Migration Right Now** or **Cancel Scheduled Migration** from the row's menu.
 
 Above the table, **Rollouts** lists the feature's rollouts by status: Draft, Publishing, Needs attention, Completed, or Discarded. Each open rollout has a button to pick it back up, labeled **Resume**, **Continue publishing**, or **Review failures** to match its status. Completed and discarded rollouts fold behind a link that shows past rollouts, and a completed one keeps a **View results** button.
 
