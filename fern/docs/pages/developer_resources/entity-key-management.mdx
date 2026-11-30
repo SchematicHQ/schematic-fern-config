@@ -107,9 +107,9 @@ When setting up Schematic, you can import your customers directly from Stripe. T
 
 By using both, you'll ensure Schematic (and anyone using Schematic) knows that your UUID and the Stripe `customer_id` refer to the same company.
 
-### Set billing customer keys from your server
+### Set Stripe customer IDs from your backend
 
-A billing customer key links a company to its customer record in your billing provider. Schematic treats `stripe_customer_id`, `orb_customer_id`, and `metronome_customer_id` as billing customer keys. Only a request authenticated with a secret key can set or change one, so set them from your backend with `upsert_company` or a server-side `identify`.
+Schematic only saves a company's `stripe_customer_id` when the request uses your secret key. The same applies to `orb_customer_id` and `metronome_customer_id`. Set these keys from your backend with `upsert_company` or a server-side `identify`:
 
 ```python
 client.companies.upsert_company(
@@ -120,7 +120,7 @@ client.companies.upsert_company(
 )
 ```
 
-A request authenticated with a publishable key, such as an `identify` from a frontend SDK, can use a billing customer key to find a company that already has it. Schematic uses the billing customer key for that lookup only and writes the request's other keys, name, and traits. When the request matches no existing company and its only company keys are billing customer keys, the `identify` event fails with the error `Setting stripe_customer_id on a company requires a secret API key`.
+Your frontend uses your publishable key, so an `identify` from a frontend SDK cannot set these keys. It can still include `stripe_customer_id` to find the company that already has that ID. Schematic saves the call's other keys, name, and traits as usual and does not save the `stripe_customer_id`. When `stripe_customer_id` is the only company key in the call and no company has that ID yet, the `identify` fails with the error `Setting stripe_customer_id on a company requires a secret API key`.
 
 ### More advanced use cases
 
@@ -215,7 +215,7 @@ In each situation, be sure to submit any additional `keys`.
 
 ### Frontend SDKs only require settings keys once
 
-For the frontend SDKs, keys are set when you first call `identify`, and are then correctly passed through to Schematic on subsequent SDK calls. The `identify` call creates or updates the company with new keys, name, and traits (see [changing a company's keys](#changing-a-companys-keys) for more information). The frontend SDKs authenticate with a publishable key, so their `identify` calls do not write billing customer keys. Set those from your backend, as described in [set billing customer keys from your server](#set-billing-customer-keys-from-your-server).
+For the frontend SDKs, keys are set when you first call `identify`, and are then correctly passed through to Schematic on subsequent SDK calls. The `identify` call creates or updates the company with new keys, name, and traits (see [changing a company's keys](#changing-a-companys-keys) for more information). The frontend SDKs use your publishable key, so their `identify` calls cannot set a company's `stripe_customer_id`. Set it from your backend, as described in [set Stripe customer IDs from your backend](#set-stripe-customer-ids-from-your-backend).
 
 ```tsx
 "use client";
