@@ -107,6 +107,30 @@ When setting up Schematic, you can import your customers directly from Stripe. T
 
 By using both, you'll ensure Schematic (and anyone using Schematic) knows that your UUID and the Stripe `customer_id` refer to the same company.
 
+### Keys only your backend can set
+
+For security reasons, a request made with a publishable key cannot set some company keys. These keys link a company to its record in a billing provider or another external system, and a browser that could change them could point a company at another customer's billing record. The current list of keys is in the table below.
+
+| Key | Why |
+|---|---|
+| `stripe_customer_id` | Links the company to its Stripe customer, which holds its subscription, invoices, and payment methods |
+| `orb_customer_id` | Links the company to its Orb customer and the usage billed there |
+| `metronome_customer_id` | Links the company to its Metronome customer and the usage billed there |
+| `zuora_account_number` | Links the company to its Zuora account and the subscriptions billed there |
+
+Set these keys from your backend with your secret key, using `upsert_company` or a server-side `identify`:
+
+```python
+client.companies.upsert_company(
+    keys={
+        "company_id": "company_abc123",
+        "stripe_customer_id": "stripe_abc123",
+    },
+)
+```
+
+An `identify` from a frontend SDK uses your publishable key. It can still include one of these keys, such as `stripe_customer_id`, to find the company that already has that value. Schematic saves the call's other keys, name, and traits as usual and does not save the protected key. When `stripe_customer_id` is the only company key in the call and no company has that ID yet, the `identify` fails with the error `Setting stripe_customer_id on a company requires a secret API key`.
+
 ### More advanced use cases
 
 If you do not plan to use Stripe with Schematic or would like to use another `key` as a common key (e.g. from your authentication provider, or your application), you can simply create companies with that `key`.
@@ -200,7 +224,7 @@ In each situation, be sure to submit any additional `keys`.
 
 ### Frontend SDKs only require settings keys once
 
-For the frontend SDKs, keys are set when you first call `identify`, and are then correctly passed through to Schematic on subsequent SDK calls. The `identify` call creates or updates the company with new keys, name, and traits (see [changing a company's keys](#changing-a-companys-keys) for more information).
+For the frontend SDKs, keys are set when you first call `identify`, and are then correctly passed through to Schematic on subsequent SDK calls. The `identify` call creates or updates the company with new keys, name, and traits (see [changing a company's keys](#changing-a-companys-keys) for more information). The frontend SDKs use your publishable key, so their `identify` calls cannot set a company's `stripe_customer_id`. Set it from your backend, as described in [keys only your backend can set](#keys-only-your-backend-can-set).
 
 ```tsx
 "use client";
@@ -216,7 +240,7 @@ const SchematicWrapper: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     identify({
       company: {
-        keys: { "stripe_customer_id": "stripe_abc123" }
+        keys: { "company_id": "company_abc123" }
       },
       keys: { "key": "value"},
     })
