@@ -2460,6 +2460,10 @@ components:
         - at_renewal
         - none
         - now
+    CheckoutCollect:
+      type: string
+      enum:
+        - stripe_checkout
     CheckoutDraftResponseData:
       type: object
       properties:
@@ -2475,6 +2479,9 @@ components:
         expires_at:
           type: string
           format: date-time
+          nullable: true
+        hosted_payment_url:
+          type: string
           nullable: true
         id:
           type: string
@@ -2492,6 +2499,13 @@ components:
           items:
             $ref: '#/components/schemas/CheckoutProblemResponseData'
           maxItems: 1000
+        provider_session_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        provider_session_id:
+          type: string
+          nullable: true
         selections:
           $ref: '#/components/schemas/CheckoutSelectionsResponseData'
         share_token:
@@ -2894,6 +2908,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        hosted_payment_url:
+          type: string
+          nullable: true
         id:
           type: string
         interval:
@@ -2912,12 +2929,17 @@ components:
           type: string
           format: date-time
           nullable: true
+        payment_required:
+          type: boolean
         period_end:
           type: integer
           format: int64
         period_start:
           type: integer
           format: int64
+        provider_session_id:
+          type: string
+          nullable: true
         provider_type:
           $ref: '#/components/schemas/BillingProviderType'
         scheduled_change_time:
@@ -7120,6 +7142,18 @@ components:
     FinalizeCheckoutRequest:
       type: object
       properties:
+        cancel_url:
+          type: string
+          nullable: true
+          maxLength: 2048
+        collect:
+          allOf:
+            - $ref: '#/components/schemas/CheckoutCollect'
+          nullable: true
+        success_url:
+          type: string
+          nullable: true
+          maxLength: 2048
         version:
           type: integer
           format: int64
@@ -8678,6 +8712,15 @@ components:
       enum:
         - charge
         - credit
+    ReconcileCheckoutRequest:
+      type: object
+      properties:
+        session_id:
+          type: string
+          maxLength: 255
+      required:
+        - session_id
+      title: ReconcileCheckoutRequest
     RenewalDestinationResponseData:
       type: object
       properties:
@@ -10537,6 +10580,61 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-fern-audiences:
+        - public
+      x-fern-sdk-group-name: checkouts
+  /checkouts/{checkout_id}/reconcile:
+    post:
+      operationId: reconcileCheckout
+      summary: Reconcile a checkout with its hosted session
+      description: >-
+        Completes a checkout from the hosted session the shopper came back from,
+        for a success page that does not want to wait on the provider's webhook.
+        The session must be the one the checkout is waiting on. A checkout no
+        longer waiting is returned as it is.
+      tags:
+        - checkoutexternal
+      parameters:
+        - name: checkout_id
+          in: path
+          description: checkout_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileCheckoutRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CheckoutDraftResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: ReconcileCheckoutParams
+                required:
+                  - data
+                  - params
+                title: ReconcileCheckoutResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
       x-fern-audiences:
