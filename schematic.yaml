@@ -3107,8 +3107,12 @@ components:
             Where a payer's reply to an invoice email goes. Null until set, and
             Schematic sends no invoice email while it is null.
           nullable: true
+        schematic_billing_enabled:
+          type: boolean
+          description: Whether Schematic can bill new plans in this environment.
       required:
         - default_collector
+        - schematic_billing_enabled
       title: BillingSettingsResponseData
     BillingStatementLineResponseData:
       type: object
@@ -22404,6 +22408,11 @@ components:
         default_provider_type:
           allOf:
             - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            The provider that bills new plans and contracts when nothing else
+            names one. Stripe needs a Stripe connection that bills, and
+            Schematic needs Schematic Billing on. Send null to use the connected
+            provider.
           nullable: true
         invoice_reply_to_email:
           type: string
@@ -22412,6 +22421,13 @@ components:
             invoice email until it is set. Send null to clear it.
           nullable: true
           maxLength: 255
+        schematic_billing_enabled:
+          type: boolean
+          description: >-
+            Whether Schematic can bill new plans in this environment. Turning it
+            off stops new Schematic-billed plans. Companies Schematic already
+            bills stay on Schematic.
+          nullable: true
       title: UpdateBillingSettingsRequestBody
     UpdateCatalogConfigurationRequestBody:
       type: object
