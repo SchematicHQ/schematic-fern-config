@@ -99,7 +99,7 @@ Sending the event after the response reaches your user keeps Schematic off the r
 | `company` | Yes | Keys that identify the company, the same keys you use in identify calls |
 | `user` | No | Keys that identify the user who made the request |
 | `event` | To burn credits | The event name of the feature to bill |
-| `provider` | Yes | The model provider, for example `anthropic`, `openai` or `gcp.gemini` |
+| `provider` | Yes | The model provider, for example `anthropic`, `openai`, `bedrock` or `gcp.gemini` |
 | `response_model` | Yes | The model that served the call, as the provider's response reports it |
 | `request_model` | No | The model you asked for |
 | `input_tokens` | Yes | Every prompt token, **including** cache reads and cache writes |
@@ -282,8 +282,10 @@ Apart from the credits it burns, every inference event records what the call cos
 
 1. The `cost` your app sent, in the event's `currency`. Send it when your model gateway reports the exact amount of each call.
 2. Your environment's [rate sheet](#price-models-at-your-own-rates), when it has a price for the event's `provider`, `response_model` and `currency` at the time of the call.
-3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, and applies them to the token counts the same way the credit burn applies your rates.
+3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models and for Claude models on Amazon Bedrock, and applies them to the token counts the same way the credit burn applies your rates.
 4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, including every Gemini model until you add one, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
+
+For a Claude call through Amazon Bedrock, send `provider` as `bedrock` and `response_model` as the model ID or inference profile ID your app called, such as `anthropic.claude-opus-4-7`, `us.anthropic.claude-opus-5-5` or `global.anthropic.claude-sonnet-5-5`. Bedrock's response reports the first-party model name, such as `claude-opus-5-5`, and that name matches no Bedrock list price. Each inference profile has its own list price, following AWS, which prices a geographic profile such as `us.` 10% above the global profile.
 
 When a list price changes or Schematic corrects one, Schematic reprices the events it already priced at the old rate. An event that carried its own cost keeps it, and so does an event your rate sheet prices. Cost never changes the credits an event burns.
 
