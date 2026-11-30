@@ -344,7 +344,7 @@ With no `start_time` and `end_time`, the period is the company's current billing
 - `by_model`, the cost and event count per provider and response model.
 - `unpriced_event_count`, the events with no known cost. They add nothing to `costs`, so a count above 0 means the real cost is higher than reported. Send `cost` on those events to close the gap.
 
-To break the same period into days, call [Get company inference usage](/api-reference/companies/get-company-inference-usage). It takes the same `start_time` and `end_time`, with the same default and the same 366-day limit, and returns `points`, one entry for each UTC day that had inference events or credit burns, oldest first. Days with neither are left out. Each entry gives:
+To break the same period into days, call [Get company inference usage](/api-reference/companies/get-company-inference-usage). It takes the same `start_time` and `end_time`, with the same default and the same 366-day limit, and returns `points`, one entry for each UTC day that had inference events or credit burns, oldest first, with no entry for a day that had neither. Each entry gives:
 
 - `requests`, `input_tokens` and `output_tokens`, summed over the day's events, and `event_count`, the number of events.
 - `costs`, the day's cost per currency.
