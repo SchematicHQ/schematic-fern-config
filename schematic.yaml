@@ -195,7 +195,9 @@ components:
         requested_amount:
           type: number
           format: double
+          exclusiveMinimum: true
           maximum: 9999999999
+          minimum: 0
         user_id:
           type: string
           description: >-
@@ -5130,7 +5132,9 @@ components:
             event subtype, whose quantity is used instead
           format: double
           nullable: true
+          exclusiveMinimum: true
           maximum: 9999999999
+          minimum: 0
         user:
           additionalProperties:
             type: string
@@ -9180,6 +9184,8 @@ components:
             or the negative balance is settled. Omit for no limit.
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         plan_id:
           type: string
         plan_version_id:
@@ -9814,6 +9820,8 @@ components:
             this or window_amount.
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         user_id:
           type: string
           description: >-
@@ -9827,6 +9835,8 @@ components:
             Set either this or max_per_draw.
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         window_unit:
           allOf:
             - $ref: '#/components/schemas/CreditSpendWindowUnit'
@@ -13955,7 +13965,9 @@ components:
         additional_amount:
           type: number
           format: double
+          exclusiveMinimum: true
           maximum: 9999999999
+          minimum: 0
         expires_at:
           type: string
           description: >-
@@ -16412,6 +16424,7 @@ components:
           format: int64
           nullable: true
           maximum: 365
+          minimum: 1
         discounts:
           type: array
           description: >-
@@ -19782,6 +19795,7 @@ components:
           format: int64
           nullable: true
           maximum: 365
+          minimum: 1
         discounts:
           type: array
           description: >-
@@ -20237,7 +20251,9 @@ components:
             Credits to hold for the operation. The full amount must be
             available; a partial hold is never taken
           format: double
+          exclusiveMinimum: true
           maximum: 9999999999
+          minimum: 0
         company_id:
           type: string
         credit_type_id:
@@ -20310,6 +20326,7 @@ components:
           format: int64
           nullable: true
           maximum: 365
+          minimum: 1
         end_date:
           type: string
           description: >-
@@ -22514,6 +22531,8 @@ components:
             or the negative balance is settled. Send null to remove the limit.
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         postpaid_enabled:
           type: boolean
           description: >-
@@ -23003,10 +23022,14 @@ components:
           type: number
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         window_amount:
           type: number
           format: double
           nullable: true
+          exclusiveMinimum: true
+          minimum: 0
         window_unit:
           allOf:
             - $ref: '#/components/schemas/CreditSpendWindowUnit'
@@ -23876,7 +23899,7 @@ components:
           type: string
           description: A note for dashboard users. Customers never see it.
           nullable: true
-          maxLength: 1000
+          maxLength: 1024
         duration:
           $ref: '#/components/schemas/DiscountDuration'
         duration_periods:
@@ -23884,6 +23907,7 @@ components:
           description: For a discount that repeats, how many billing periods it lasts.
           format: int64
           nullable: true
+          maximum: 120
           minimum: 1
         kind:
           $ref: '#/components/schemas/DiscountKind'
@@ -23897,6 +23921,9 @@ components:
             100.
           format: double
           nullable: true
+          exclusiveMinimum: true
+          maximum: 100
+          minimum: 0
       required:
         - applies_to
         - duration
