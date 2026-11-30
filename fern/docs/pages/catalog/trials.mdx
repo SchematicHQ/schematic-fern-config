@@ -46,6 +46,22 @@ The plan editor applies grant changes before it checks the trial, so you can cha
 
 A credit grant that already tops up or bills in arrears on a plan with a trial keeps its policy in the credit grant form and stays editable. Schematic only refuses a change that moves a grant from Block usage to a top-up or arrears policy while the plan has a trial.
 
+## When a Stripe trial ends
+
+For a subscription billed through Stripe, Schematic takes the trial's outcome from the Stripe subscription rather than from Lifecycle settings, so a trial setting changed in Stripe decides what the company gets. Stripe's `trial_settings.end_behavior.missing_payment_method` setting chooses what happens to a subscription whose trial ends with no payment method on file, and Schematic follows the status Stripe gives the subscription.
+
+When Schematic starts a trial, it writes that setting from the **Payment Method** rule in [Lifecycle settings](/catalog/lifecycle#trials): `create_invoice` when a payment method is required, and `cancel` when it is not. A trial subscription created in Stripe, or one whose setting you change in Stripe, keeps the value it has in Stripe.
+
+| Stripe setting | Stripe subscription after the trial | The company in Schematic |
+| --- | --- | --- |
+| `create_invoice` | `active`, or `past_due` while the invoice is unpaid | Keeps the plan and its entitlements. Stripe's retry settings decide when an unpaid subscription is canceled. See [handling missed Stripe payments](/integrations/stripe#handling-missed-stripe-payments). |
+| `cancel` | `canceled` | Moves to the Trial Expiry Plan. With no Trial Expiry Plan set, it moves to the fallback plan. |
+| `pause` | `paused` | Moves to the Trial Expiry Plan or the fallback plan, the same as `cancel`, because Schematic treats a paused subscription as inactive. |
+
+When a paused subscription becomes active again in Stripe, such as after the customer adds a payment method and you resume it, Schematic moves the company back onto the subscription's plan.
+
+The company's profile shows when the trial ends and which outcome applies: "Then the subscription starts and the company is billed." for `create_invoice`, and "Then the company moves to the trial expiry plan." for the other two. To give a company more time, such as while an invoice reaches the right person, choose **Edit Trial** there and set a later date. Schematic moves the trial end on the Stripe subscription, and the company keeps its entitlements until the new date.
+
 ## Trial eligibility
 
 Trial eligibility decides whether Schematic offers a company a trial at all, and you choose the rule under **Trial Eligibility** in [Lifecycle settings](/catalog/lifecycle#trials).
