@@ -89,6 +89,19 @@ The paying company's **Subscription** tab gains a **Subscriptions billed to this
 
 ![Subscriptions billed to this company table on the parent](../../assets/images/billing/billing-entity-parent-subscriptions.png)
 
+## Letting subscribing companies change their own plan
+
+The billing entity decides whether the companies it pays for can change their own plan and add-ons in [components](/components/overview). The **Let these companies change their own plan** switch sits above the **Subscriptions billed to this company** table on the billing entity's **Billing** tab, and it applies to every subscription that company pays for.
+
+![The Let these companies change their own plan switch above the Subscriptions billed to this company table](../../assets/images/billing/billing-entity-children-may-change-plan.png)
+
+- With the switch off, which is the default, a subscribing company can only cancel its subscription in components. A plan or add-on change returns "Another company pays for this subscription, so it can't be changed here. Ask them to change it."
+- With the switch on, a subscribing company can change its plan and add-ons in components. The billing entity's payment method is charged, and the subscribing company's own cards are never used.
+
+With either setting, your team can change a subscribing company's plan from **Manage Plan**, and your backend can change it through `POST /manage-plan` with a secret key. The billing entity is charged in both cases.
+
+When a company with no subscription buys a plan in components, the new subscription bills that company itself, because only the app and secret-key API requests can name a billing entity. To have a parent pay for a new subscription, start it from **Manage Plan** or from `POST /manage-plan` with `billing_entity_id`.
+
 ## How billing entities appear in Stripe
 
 The subscription lives on the **billing entity's** Stripe customer, so you will find it under the paying company in Stripe, not the subscribing company. Two pieces of metadata on the Stripe subscription tell you which company is which:
@@ -129,6 +142,18 @@ Pass `billing_entity_id` to [`POST /manage-plan`](/developer_resources/manage-pl
 
 `GET /company-billing-entity-subscriptions?company_id={company_id}` returns every subscription a company pays for on behalf of others. This is the data behind the **Subscriptions billed to this company** table in the app.
 
+### Reading and setting the plan-change switch
+
+`PUT /company-billing-entity-settings/{company_id}` sets the **Let these companies change their own plan** switch for the billing entity named by `company_id`:
+
+```json
+{
+  "children_may_change_plan": true
+}
+```
+
+`GET /company-billing-entity-settings/{company_id}` returns the current value. A billing entity that has never changed the setting returns `false`.
+
 ## Frequently asked questions
 
 **Does the subscribing company still get its own entitlements?**
@@ -139,6 +164,9 @@ No. Once a billing entity is set, the subscription is charged to the billing ent
 
 **Can a billing entity pay for more than one company?**
 Yes. A billing entity can cover any number of subscriptions, and all of them appear in the **Subscriptions billed to this company** table.
+
+**Can the subscribing company change its own plan?**
+In components, only when the billing entity turns on **Let these companies change their own plan**. Otherwise the subscribing company can only cancel there. See [Letting subscribing companies change their own plan](#letting-subscribing-companies-change-their-own-plan).
 
 **Can I change who pays after the fact?**
 Not on an existing subscription. Cancel the subscription and start a new one with the billing entity you want.
