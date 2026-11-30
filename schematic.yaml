@@ -611,6 +611,14 @@ components:
     BillingAppliedDiscountResponseData:
       type: object
       properties:
+        amount_off_per_period:
+          type: integer
+          description: >-
+            For a discount still to run, what it takes off a full period of the
+            subscription's recurring lines, in minor units of currency. Usage
+            billed in arrears is left out.
+          format: int64
+          nullable: true
         applies_to:
           $ref: '#/components/schemas/DiscountTarget'
         company_id:
@@ -618,6 +626,13 @@ components:
         created_at:
           type: string
           format: date-time
+        currency:
+          allOf:
+            - $ref: '#/components/schemas/Currency'
+          description: >-
+            What amount_off_per_period is in: the subscription's currency when
+            the discount starts.
+          nullable: true
         discount:
           $ref: '#/components/schemas/BillingDiscountResponseData'
         ended_at:
@@ -1348,12 +1363,137 @@ components:
         - subscriptions
         - updated_at
       title: BillingCustomerWithSubscriptionsResponseData
+    BillingDiscountAmountResponseData:
+      type: object
+      properties:
+        amount:
+          type: integer
+          description: In minor units of currency.
+          format: int64
+        currency:
+          $ref: '#/components/schemas/Currency'
+      required:
+        - amount
+        - currency
+      title: BillingDiscountAmountResponseData
+    BillingDiscountApplicationResponseData:
+      type: object
+      properties:
+        amount_off_per_period:
+          type: integer
+          description: >-
+            For a discount still to run, what it takes off a full period of the
+            subscription's recurring lines, in minor units of currency. Usage
+            billed in arrears is left out.
+          format: int64
+          nullable: true
+        applies_to:
+          $ref: '#/components/schemas/DiscountTarget'
+        company_id:
+          type: string
+        company_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        currency:
+          allOf:
+            - $ref: '#/components/schemas/Currency'
+          description: >-
+            What amount_off_per_period is in: the subscription's currency when
+            the discount starts.
+          nullable: true
+        discount:
+          $ref: '#/components/schemas/BillingDiscountResponseData'
+        ended_at:
+          type: string
+          description: When the discount was ended. Null while it runs or waits to begin.
+          format: date-time
+          nullable: true
+        id:
+          type: string
+        periods_used:
+          type: integer
+          description: How many billing periods the discount has taken money off.
+          format: int64
+        starts_at:
+          type: string
+          format: date-time
+        status:
+          allOf:
+            - $ref: '#/components/schemas/DiscountStatus'
+          description: >-
+            scheduled until it begins, active while it reduces what is billed,
+            then used_up when its duration has run out or ended when it was
+            ended.
+        subscription_id:
+          type: string
+      required:
+        - applies_to
+        - company_id
+        - created_at
+        - id
+        - periods_used
+        - starts_at
+        - status
+        - subscription_id
+        - company_name
+      title: BillingDiscountApplicationResponseData
+    BillingDiscountInvoiceResponseData:
+      type: object
+      properties:
+        amount_off:
+          type: integer
+          description: What the discount took off the invoice, in minor units.
+          format: int64
+        company_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        currency:
+          $ref: '#/components/schemas/Currency'
+        document_state:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceDocumentState'
+          nullable: true
+        invoice_id:
+          type: string
+        number:
+          type: string
+          nullable: true
+        period_end:
+          type: string
+          format: date-time
+          nullable: true
+        period_start:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceStatus'
+          nullable: true
+      required:
+        - amount_off
+        - created_at
+        - currency
+        - invoice_id
+      title: BillingDiscountInvoiceResponseData
     BillingDiscountResponseData:
       type: object
       properties:
         amount_off:
           type: integer
           description: For a fixed discount, the amount off in minor units of currency.
+          format: int64
+          nullable: true
+        applied_count:
+          type: integer
+          description: >-
+            How many subscriptions the discount was applied to, ended ones
+            included. Set when listing or reading discounts.
           format: int64
           nullable: true
         applies_to:
@@ -1380,6 +1520,14 @@ components:
           type: string
           description: A note for dashboard users.
           nullable: true
+        discounted_to_date:
+          type: array
+          description: >-
+            What the discount has taken off invoices, one total per currency, in
+            minor units. Filled when listing or reading discounts.
+          items:
+            $ref: '#/components/schemas/BillingDiscountAmountResponseData'
+          maxItems: 1000
         duration:
           $ref: '#/components/schemas/DiscountDuration'
         duration_periods:
@@ -1402,6 +1550,7 @@ components:
           type: string
           format: date-time
       required:
+        - discounted_to_date
         - applies_to
         - created_at
         - duration
@@ -1410,6 +1559,25 @@ components:
         - name
         - updated_at
       title: BillingDiscountResponseData
+    BillingDiscountUsageResponseData:
+      type: object
+      properties:
+        applications:
+          type: array
+          description: The subscriptions the discount was applied to, newest first.
+          items:
+            $ref: '#/components/schemas/BillingDiscountApplicationResponseData'
+          maxItems: 1000
+        invoices:
+          type: array
+          description: The invoices the discount took money off, newest first.
+          items:
+            $ref: '#/components/schemas/BillingDiscountInvoiceResponseData'
+          maxItems: 1000
+      required:
+        - applications
+        - invoices
+      title: BillingDiscountUsageResponseData
     BillingInvoiceAddressResponseData:
       type: object
       properties:
@@ -16244,6 +16412,17 @@ components:
           format: int64
           nullable: true
           maximum: 365
+        discounts:
+          type: array
+          description: >-
+            For a company Schematic bills, the whole set of discounts the
+            subscription carries from the next period: discounts left out end
+            then and new ones start then. Leave empty to keep its discounts as
+            they are.
+          items:
+            $ref: '#/components/schemas/SetDiscount'
+          nullable: true
+          maxItems: 10
         paid_outside_stripe:
           type: boolean
           description: >-
@@ -19137,6 +19316,21 @@ components:
           type: integer
           format: int64
           nullable: true
+        amount_off_per_period:
+          type: integer
+          description: >-
+            For a discount Schematic bills, what it takes off a full period of
+            the lines it reduces, in minor units. Usage billed in arrears is
+            left out.
+          format: int64
+          nullable: true
+        applies_to:
+          allOf:
+            - $ref: '#/components/schemas/DiscountTarget'
+          description: >-
+            For a discount Schematic bills, what it reduces: the plan base price
+            or the whole subscription.
+          nullable: true
         coupon_name:
           type: string
         currency:
@@ -19588,6 +19782,17 @@ components:
           format: int64
           nullable: true
           maximum: 365
+        discounts:
+          type: array
+          description: >-
+            Discounts the subscription a custom plan's first publish starts
+            carries from its first invoice, by discount_id or defined inline
+            with new. Only when Schematic bills the company, and not with a
+            trial.
+          items:
+            $ref: '#/components/schemas/SetDiscount'
+          nullable: true
+          maxItems: 10
         end_date:
           type: string
           description: >-
@@ -21410,6 +21615,23 @@ components:
         - connected
         - environment_id
       title: SegmentStatusResp
+    SetDiscount:
+      type: object
+      properties:
+        applied_discount_id:
+          type: string
+          description: Keep a discount the subscription already carries.
+          nullable: true
+        discount_id:
+          type: string
+          description: Apply a defined discount.
+          nullable: true
+        new:
+          allOf:
+            - $ref: '#/components/schemas/UpsertDiscountRequestBody'
+          description: Define a discount and apply it.
+          nullable: true
+      title: SetDiscount
     SkippedEntitlementErrorResponseData:
       type: object
       properties:
@@ -28504,6 +28726,44 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
   /billing/discounts/{discount_id}:
+    get:
+      operationId: getDiscount
+      summary: Get discount
+      tags:
+        - billing
+      parameters:
+        - name: discount_id
+          in: path
+          description: discount_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BillingDiscountResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: GetDiscountParams
+                required:
+                  - data
+                  - params
+                title: GetDiscountResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
     put:
       operationId: updateDiscount
       summary: Update discount
@@ -28583,6 +28843,45 @@ paths:
                 title: ArchiveDiscountResponse
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /billing/discounts/{discount_id}/usage:
+    get:
+      operationId: getDiscountUsage
+      summary: Get discount usage
+      tags:
+        - billing
+      parameters:
+        - name: discount_id
+          in: path
+          description: discount_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BillingDiscountUsageResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: GetDiscountUsageParams
+                required:
+                  - data
+                  - params
+                title: GetDiscountUsageResponse
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
