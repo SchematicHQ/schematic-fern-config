@@ -71,20 +71,46 @@ A change to a different billing period, such as monthly to quarterly, starts a n
 
 Additionally, when changing plans, Schematic will use Stripe's proration logic to refund the remaining **base** cost of the current plan and the **base** cost of the new plan. These costs are presented to the user during the checkout flow or to you while using the "Manage Plan" button in the Schematic App.
 
-For usage-based features, Schematic will carry over usage from the current plan to the new plan.
+### Usage when a plan changes
 
-#### Usage in the Manage Plan preview
+Stripe bills pay-as-you-go, overage, and tiered prices in arrears, at the end of each billing period. When a company changes plans partway through a period, the usage so far is billed in one of three ways, depending on the kind of change:
 
-Stripe bills metered usage in arrears, so a plan change can bill usage on its own invoice or leave it unbilled. The **Subscription changes** pane in Manage Plan shows which, so you see the usage charge before you save. Its **Usage-Based** section lists each pay-as-you-go, overage, and tiered price on the new selection with the usage so far this period and what it costs, priced through the tiers for a tiered price.
+- The change keeps the billing period, and Stripe bills the usage at the end of the period at the new plan's prices.
+- The change starts a new billing period, and Stripe bills the usage on the change's own invoice at the current plan's prices. The new plan's usage starts at zero.
+- There is no usage to bill, because the current plan has no usage prices.
 
-What Stripe does with the usage so far this period depends on whether the change keeps the billing period:
+The **Subscription changes** pane in Manage Plan shows the outcome before you save. Its **Usage-Based** section lists each usage price on the new selection with the usage so far this period and what it costs, priced through the tiers for a tiered price.
 
-| Change | Usage so far this period | What the pane shows |
-| --- | --- | --- |
-| Keeps the billing period, such as an upgrade | The new plan prices it when the period ends. Usage of a feature the new plan leaves out, or includes without a usage price, is never billed. | That feature's row struck through, with "Not billed after this change" |
-| Closes the billing period, such as a downgrade that is not [scheduled](#scheduled-downgrades) | Stripe bills it on the change's own invoice. | The charges under **Usage billed now**, and the new plan's usage rows with none used this period |
+#### Upgrade
 
-When you move a paying company onto a plan with no base price, the pane previews the change and shows "No billing" for the new plan. If the move ends the subscription, Manage Plan hides the **Billing period renewal date** field.
+An upgrade keeps the billing period, so the company's renewal date does not move. Usage of a feature that both plans charge for carries over to the new plan, and Stripe bills it at the new plan's price when the period ends. Usage of a feature that the new plan leaves out, or includes without a usage price, is never billed. The pane shows that feature's row struck through, with "Not billed after this change".
+
+Two kinds of upgrade start a new billing period on the day of the change instead, and Stripe bills the usage so far on the change's invoice:
+
+- An upgrade to a longer billing period, such as monthly to yearly.
+- An upgrade from a plan whose prices are all $0.
+
+#### Upgrade from a trial
+
+Converting a trial to a paid plan ends the trial and starts a new billing period on the day of the change, and Stripe raises the first paid invoice at once. A plan with a trial cannot include pay-as-you-go, overage, or tiered prices, so the trial leaves no usage to bill. Stripe bills the new plan's usage from the day of the change.
+
+#### Subscribe
+
+Moving a company from a free plan to a paid plan starts a new billing period on the day of the change, whether or not the company had a Stripe subscription before. A free plan has no usage prices, so nothing from before the change is billed. Stripe bills the new plan's usage from the day of the change.
+
+#### Downgrade
+
+A downgrade, including a change to a shorter billing period such as yearly to monthly, starts a new billing period on the day of the change. Stripe bills the usage so far on the change's own invoice at the current plan's prices, and the new plan's usage starts at zero. The pane lists those charges under **Usage billed now** and shows the new plan's usage rows with none used this period.
+
+With [scheduled downgrades](#scheduled-downgrades) on, the downgrade waits for the end of the billing period. The company stays on the current plan until then, Stripe bills the period's usage on the renewal invoice at the current plan's prices, and the new plan starts with the next period.
+
+#### Unsubscribe
+
+When the paid subscription ends, the timing of the usage charge depends on how it ends:
+
+- When you move the company to a free plan in Manage Plan, or the company picks a free plan in checkout, the paid period ends on the day of the change. Stripe bills the usage so far on a final invoice that day. The pane shows "No billing" for the new plan and hides the **Billing period renewal date** field.
+- When the company cancels its own subscription in the components, the subscription runs to the end of the period it paid for. Stripe bills the period's usage on the final invoice when the period ends.
+- In the **Cancel Subscription** dialog, **Cancel at end of billing period** bills the usage when the period ends. **Cancel immediately** bills the usage so far on a final invoice the same day.
 
 ### Preventing downgrades
 
