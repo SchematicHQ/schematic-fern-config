@@ -644,6 +644,9 @@ components:
           nullable: true
         id:
           type: string
+        line_key:
+          type: string
+          nullable: true
         periods_used:
           type: integer
           description: How many billing periods the discount has taken money off.
@@ -1414,6 +1417,9 @@ components:
           nullable: true
         id:
           type: string
+        line_key:
+          type: string
+          nullable: true
         periods_used:
           type: integer
           description: How many billing periods the discount has taken money off.
@@ -1502,8 +1508,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/DiscountTarget'
           description: >-
-            What the discount reduces: the plan base price, or the whole
-            subscription after any discount on a line.
+            What the discount reduces: the plan base price, one line, or the
+            whole subscription after any discount on a line.
         archived_at:
           type: string
           description: >-
@@ -1541,6 +1547,13 @@ components:
           type: string
         kind:
           $ref: '#/components/schemas/DiscountKind'
+        line_key:
+          type: string
+          description: >-
+            For a discount on one line, the line: feature:<feature_id>,
+            addon:<add_on_id>, credit:<credit_id>:grant_billed or
+            credit:<credit_id>:arrears.
+          nullable: true
         name:
           type: string
         percent_off:
@@ -2175,6 +2188,21 @@ components:
         - plan_id
         - voided_invoices
       title: BillingMovedToDefaultPlanResponseData
+    BillingNativeIncludedCreditResponseData:
+      type: object
+      properties:
+        amount:
+          type: integer
+          format: int64
+        credit_name:
+          type: string
+        reset_type:
+          $ref: '#/components/schemas/BillingPlanCreditGrantResetType'
+      required:
+        - amount
+        - credit_name
+        - reset_type
+      title: BillingNativeIncludedCreditResponseData
     BillingNativeSubscriptionChangeResponseData:
       type: object
       properties:
@@ -2243,8 +2271,23 @@ components:
           nullable: true
         id:
           type: string
+        included_credits:
+          type: array
+          description: >-
+            The credits the plan grants inside its price, which are no line of
+            their own. Empty except on the base line.
+          items:
+            $ref: '#/components/schemas/BillingNativeIncludedCreditResponseData'
+          maxItems: 1000
         kind:
           $ref: '#/components/schemas/LineKind'
+        line_key:
+          type: string
+          description: >-
+            What a discount on just this line names it by: feature:<feature_id>,
+            addon:<add_on_id> or credit:<credit_id>:grant_billed. Null on the
+            plan's own price.
+          nullable: true
         quantity:
           type: integer
           format: int64
@@ -2283,6 +2326,7 @@ components:
         - effective_from
         - id
         - kind
+        - included_credits
         - quantity
         - source_id
         - taxable
@@ -11697,6 +11741,18 @@ components:
           $ref: '#/components/schemas/CompanyLedgerResponseData'
         company_id:
           type: string
+        cost:
+          type: string
+          description: >-
+            The inference call's cost as a decimal amount in cost_currency
+            (dollars, not cents, for usd). Absent unless one priced inference
+            event drew the row. A draw that spans several grants repeats the
+            whole cost on each row.
+          nullable: true
+        cost_currency:
+          type: string
+          description: Lowercase ISO currency code for cost. Absent when cost is.
+          nullable: true
         credit:
           $ref: '#/components/schemas/BillingCreditLedgerResponseData'
         credit_name:
@@ -13042,6 +13098,7 @@ components:
       type: string
       enum:
         - base
+        - line
         - subscription
     DuplicatePlanEntitlementsRequestBody:
       type: object
@@ -16665,6 +16722,56 @@ components:
         - amount
         - currency
       title: MrrResponseData
+    NativePublishPreviewDiscountResponseData:
+      type: object
+      properties:
+        amount_off:
+          type: integer
+          description: >-
+            What the discount takes off the first invoice, in minor units. Zero
+            on a credit's usage billed in arrears, which is reduced at close.
+          format: int64
+        applies_to:
+          $ref: '#/components/schemas/DiscountTarget'
+        line_key:
+          type: string
+          nullable: true
+      required:
+        - amount_off
+        - applies_to
+      title: NativePublishPreviewDiscountResponseData
+    NativePublishPreviewResponseData:
+      type: object
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        discount:
+          type: integer
+          description: What the discounts take off the first invoice, in minor units.
+          format: int64
+        discounts:
+          type: array
+          description: Each discount in the request, in its order.
+          items:
+            $ref: '#/components/schemas/NativePublishPreviewDiscountResponseData'
+          maxItems: 1000
+        subtotal:
+          type: integer
+          description: What the first invoice bills before discounts, in minor units.
+          format: int64
+        total:
+          type: integer
+          description: >-
+            What the first invoice bills after discounts, in minor units.
+            Schematic billing adds no tax yet.
+          format: int64
+      required:
+        - currency
+        - discount
+        - discounts
+        - subtotal
+        - total
+      title: NativePublishPreviewResponseData
     OTLPEnvironmentSettingsResponseData:
       type: object
       properties:
@@ -19375,8 +19482,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/DiscountTarget'
           description: >-
-            For a discount Schematic bills, what it reduces: the plan base price
-            or the whole subscription.
+            For a discount Schematic bills, what it reduces: the plan base
+            price, one line, or the whole subscription.
           nullable: true
         coupon_name:
           type: string
@@ -19399,6 +19506,13 @@ components:
           nullable: true
         is_active:
           type: boolean
+        line_key:
+          type: string
+          description: >-
+            For a discount Schematic bills on one line, the line:
+            feature:<feature_id>, addon:<add_on_id>,
+            credit:<credit_id>:grant_billed or credit:<credit_id>:arrears.
+          nullable: true
         percent_off:
           type: number
           format: double
@@ -23961,8 +24075,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/DiscountTarget'
           description: >-
-            What the discount reduces: the plan base price, or the whole
-            subscription after any discount on a line.
+            What the discount reduces: the plan base price, one line, or the
+            whole subscription after any discount on a line.
         currency:
           allOf:
             - $ref: '#/components/schemas/Currency'
@@ -23986,6 +24100,18 @@ components:
           minimum: 1
         kind:
           $ref: '#/components/schemas/DiscountKind'
+        line_key:
+          type: string
+          description: >-
+            For a discount on one line, the line: feature:<feature_id> for the
+            plan's line for that feature, such as seats, addon:<add_on_id> for
+            an add-on's price, one-time charges included,
+            credit:<credit_id>:grant_billed for the plan's grant of a credit
+            billed per credit, or credit:<credit_id>:arrears for that credit's
+            usage billed in arrears past its grant. It follows the subscription
+            through plan changes.
+          nullable: true
+          maxLength: 255
         name:
           type: string
           maxLength: 255
@@ -44773,6 +44899,53 @@ paths:
                   - data
                   - params
                 title: GetPlanVersionDiffResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /plans/version/{plan_version_id}/native-publish-preview:
+    post:
+      operationId: previewNativePublish
+      summary: Preview native publish
+      tags:
+        - plans
+      parameters:
+        - name: plan_version_id
+          in: path
+          description: plan_version_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishPlanVersionRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativePublishPreviewResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: PreviewNativePublishParams
+                required:
+                  - data
+                  - params
+                title: PreviewNativePublishResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

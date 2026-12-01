@@ -6368,6 +6368,7 @@ components:
       type: string
       enum:
         - base
+        - line
         - subscription
     EntitlementCurrencyPricesResponseData:
       type: object
@@ -8492,8 +8493,8 @@ components:
           allOf:
             - $ref: '#/components/schemas/DiscountTarget'
           description: >-
-            For a discount Schematic bills, what it reduces: the plan base price
-            or the whole subscription.
+            For a discount Schematic bills, what it reduces: the plan base
+            price, one line, or the whole subscription.
           nullable: true
         coupon_name:
           type: string
@@ -8516,6 +8517,13 @@ components:
           nullable: true
         is_active:
           type: boolean
+        line_key:
+          type: string
+          description: >-
+            For a discount Schematic bills on one line, the line:
+            feature:<feature_id>, addon:<add_on_id>,
+            credit:<credit_id>:grant_billed or credit:<credit_id>:arrears.
+          nullable: true
         percent_off:
           type: number
           format: double
