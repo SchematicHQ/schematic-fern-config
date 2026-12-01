@@ -6371,6 +6371,14 @@ components:
           items:
             $ref: '#/components/schemas/BillingSubscriptionView'
           maxItems: 1000
+        children_count:
+          type: integer
+          description: How many companies have this company as their parent.
+          format: int64
+        company_type:
+          type: string
+          description: A label for the kind of company this is, such as account or store.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -6414,6 +6422,11 @@ components:
           maxItems: 1000
         name:
           type: string
+        parent:
+          allOf:
+            - $ref: '#/components/schemas/CompanyParentResponseData'
+          description: The company this company belongs to. Null when it has no parent.
+          nullable: true
         payment_methods:
           type: array
           items:
@@ -6452,6 +6465,7 @@ components:
         - updated_at
         - add_ons
         - billing_subscriptions
+        - children_count
         - custom_plan_billings
         - entitlements
         - entity_traits
@@ -6957,6 +6971,22 @@ components:
         - value_type
         - notes
       title: CompanyOverrideResponseData
+    CompanyParentResponseData:
+      type: object
+      properties:
+        id:
+          type: string
+        keys:
+          additionalProperties:
+            type: string
+          type: object
+        name:
+          type: string
+      required:
+        - id
+        - keys
+        - name
+      title: CompanyParentResponseData
     CompanyPlanCreditGrantView:
       type: object
       properties:
@@ -7376,6 +7406,10 @@ components:
     CompanyResponseData:
       type: object
       properties:
+        company_type:
+          type: string
+          description: A label for the kind of company this is, such as account or store.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -21632,6 +21666,24 @@ components:
         - connected
         - environment_id
       title: SegmentStatusResp
+    SetCompanyParentRequestBody:
+      type: object
+      properties:
+        parent_company_id:
+          type: string
+          description: >-
+            The ID of the parent company (starts with comp_). Send this or
+            parent_keys.
+          nullable: true
+        parent_keys:
+          additionalProperties:
+            type: string
+          type: object
+          description: >-
+            Keys that identify the parent company. Send this or
+            parent_company_id.
+          maxProperties: 100
+      title: SetCompanyParentRequestBody
     SetDiscount:
       type: object
       properties:
@@ -23831,6 +23883,13 @@ components:
             bilpp_). Required and must be $0 for a billing-linked plan; omit for
             a plan that is not billing-linked.
           nullable: true
+        company_type:
+          type: string
+          description: >-
+            A label for the kind of company this is, such as account or store.
+            Omit it or send it blank to leave the label unchanged.
+          nullable: true
+          maxLength: 255
         id:
           type: string
           description: If you know the Schematic ID, you can use that here instead of keys
@@ -23852,6 +23911,22 @@ components:
           type: string
           nullable: true
           maxLength: 256
+        parent_company_id:
+          type: string
+          description: >-
+            Make this company a child of the company with this ID (starts with
+            comp_). Send this or parent_keys, not both. Omit both to leave the
+            parent unchanged.
+          nullable: true
+        parent_keys:
+          additionalProperties:
+            type: string
+          type: object
+          description: >-
+            Make this company a child of the company with these keys. Send this
+            or parent_company_id, not both. Omit both to leave the parent
+            unchanged.
+          maxProperties: 100
         prevent_key_remap:
           type: boolean
           nullable: true
@@ -31577,6 +31652,13 @@ paths:
               If true, filter companies with an active subscription that is set
               to cancel at the end of the current period; if false, filter
               companies without one
+        - name: company_type
+          in: query
+          description: Filter companies by their type label
+          schema:
+            type: string
+            description: Filter companies by their type label
+            maxLength: 255
         - name: credit_type_ids
           in: query
           description: >-
@@ -31590,6 +31672,16 @@ paths:
             items:
               type: string
             maxItems: 100
+        - name: exclude_children
+          in: query
+          description: >-
+            If true, leave out companies that have a parent. Ignored when
+            parent_id or ids is set.
+          schema:
+            type: boolean
+            description: >-
+              If true, leave out companies that have a parent. Ignored when
+              parent_id or ids is set.
         - name: has_scheduled_downgrade
           in: query
           description: >-
@@ -31615,6 +31707,12 @@ paths:
           schema:
             type: boolean
             description: Filter companies that have monetized subscriptions
+        - name: parent_id
+          in: query
+          description: Filter to the children of this company (starts with comp_)
+          schema:
+            type: string
+            description: Filter to the children of this company (starts with comp_)
         - name: plan_id
           in: query
           description: Filter companies by plan ID (starts with plan_)
@@ -31780,6 +31878,10 @@ paths:
                           If true, filter companies with an active subscription
                           that is set to cancel at the end of the current
                           period; if false, filter companies without one
+                      company_type:
+                        type: string
+                        description: Filter companies by their type label
+                        maxLength: 255
                       credit_type_ids:
                         type: array
                         description: >-
@@ -31788,6 +31890,11 @@ paths:
                         items:
                           type: string
                         maxItems: 100
+                      exclude_children:
+                        type: boolean
+                        description: >-
+                          If true, leave out companies that have a parent.
+                          Ignored when parent_id or ids is set.
                       has_scheduled_downgrade:
                         type: boolean
                         description: >-
@@ -31817,6 +31924,11 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                      parent_id:
+                        type: string
+                        description: >-
+                          Filter to the children of this company (starts with
+                          comp_)
                       plan_id:
                         type: string
                         description: Filter companies by plan ID (starts with plan_)
@@ -32455,6 +32567,93 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /companies/{company_id}/parent:
+    put:
+      operationId: setCompanyParent
+      summary: Set company parent
+      tags:
+        - companies
+      parameters:
+        - name: company_id
+          in: path
+          description: company_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCompanyParentRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyDetailResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: SetCompanyParentParams
+                required:
+                  - data
+                  - params
+                title: SetCompanyParentResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      operationId: clearCompanyParent
+      summary: Clear company parent
+      tags:
+        - companies
+      parameters:
+        - name: company_id
+          in: path
+          description: company_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyDetailResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: ClearCompanyParentParams
+                required:
+                  - data
+                  - params
+                title: ClearCompanyParentResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /companies/{company_id}/trial:
     get:
       operationId: getCompanyTrial
@@ -32726,6 +32925,13 @@ paths:
               If true, filter companies with an active subscription that is set
               to cancel at the end of the current period; if false, filter
               companies without one
+        - name: company_type
+          in: query
+          description: Filter companies by their type label
+          schema:
+            type: string
+            description: Filter companies by their type label
+            maxLength: 255
         - name: credit_type_ids
           in: query
           description: >-
@@ -32739,6 +32945,16 @@ paths:
             items:
               type: string
             maxItems: 100
+        - name: exclude_children
+          in: query
+          description: >-
+            If true, leave out companies that have a parent. Ignored when
+            parent_id or ids is set.
+          schema:
+            type: boolean
+            description: >-
+              If true, leave out companies that have a parent. Ignored when
+              parent_id or ids is set.
         - name: has_scheduled_downgrade
           in: query
           description: >-
@@ -32764,6 +32980,12 @@ paths:
           schema:
             type: boolean
             description: Filter companies that have monetized subscriptions
+        - name: parent_id
+          in: query
+          description: Filter to the children of this company (starts with comp_)
+          schema:
+            type: string
+            description: Filter to the children of this company (starts with comp_)
         - name: plan_id
           in: query
           description: Filter companies by plan ID (starts with plan_)
@@ -32925,6 +33147,10 @@ paths:
                           If true, filter companies with an active subscription
                           that is set to cancel at the end of the current
                           period; if false, filter companies without one
+                      company_type:
+                        type: string
+                        description: Filter companies by their type label
+                        maxLength: 255
                       credit_type_ids:
                         type: array
                         description: >-
@@ -32933,6 +33159,11 @@ paths:
                         items:
                           type: string
                         maxItems: 100
+                      exclude_children:
+                        type: boolean
+                        description: >-
+                          If true, leave out companies that have a parent.
+                          Ignored when parent_id or ids is set.
                       has_scheduled_downgrade:
                         type: boolean
                         description: >-
@@ -32962,6 +33193,11 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                      parent_id:
+                        type: string
+                        description: >-
+                          Filter to the children of this company (starts with
+                          comp_)
                       plan_id:
                         type: string
                         description: Filter companies by plan ID (starts with plan_)

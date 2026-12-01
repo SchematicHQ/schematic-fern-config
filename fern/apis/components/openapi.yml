@@ -3881,6 +3881,14 @@ components:
           items:
             $ref: '#/components/schemas/BillingSubscriptionView'
           maxItems: 1000
+        children_count:
+          type: integer
+          description: How many companies have this company as their parent.
+          format: int64
+        company_type:
+          type: string
+          description: A label for the kind of company this is, such as account or store.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -3924,6 +3932,11 @@ components:
           maxItems: 1000
         name:
           type: string
+        parent:
+          allOf:
+            - $ref: '#/components/schemas/CompanyParentResponseData'
+          description: The company this company belongs to. Null when it has no parent.
+          nullable: true
         payment_methods:
           type: array
           items:
@@ -3962,6 +3975,7 @@ components:
         - updated_at
         - add_ons
         - billing_subscriptions
+        - children_count
         - custom_plan_billings
         - entitlements
         - entity_traits
@@ -4423,6 +4437,22 @@ components:
         - value_type
         - notes
       title: CompanyOverrideResponseData
+    CompanyParentResponseData:
+      type: object
+      properties:
+        id:
+          type: string
+        keys:
+          additionalProperties:
+            type: string
+          type: object
+        name:
+          type: string
+      required:
+        - id
+        - keys
+        - name
+      title: CompanyParentResponseData
     CompanyPaymentMethodResponseData:
       type: object
       properties:
@@ -4915,6 +4945,10 @@ components:
     CompanyResponseData:
       type: object
       properties:
+        company_type:
+          type: string
+          description: A label for the kind of company this is, such as account or store.
+          nullable: true
         created_at:
           type: string
           format: date-time
