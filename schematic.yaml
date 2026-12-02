@@ -5927,6 +5927,11 @@ components:
       required:
         - type
       title: ClerkIntegrationConfig
+    ClientAppName:
+      type: string
+      enum:
+        - stripe_app
+        - web_app
     Collector:
       type: string
       enum:
@@ -25248,6 +25253,25 @@ components:
         - url
         - type
       title: WebhookUrl
+    WhoAmIClientResponseData:
+      type: object
+      properties:
+        current_version:
+          type: string
+          maxLength: 255
+        minimum_version:
+          type: string
+          maxLength: 255
+        name:
+          $ref: '#/components/schemas/ClientAppName'
+        upgrade_required:
+          type: boolean
+      required:
+        - current_version
+        - minimum_version
+        - name
+        - upgrade_required
+      title: WhoAmIClientResponseData
     WhoAmIResponseData:
       type: object
       properties:
@@ -25260,6 +25284,8 @@ components:
         api_key_id:
           type: string
           nullable: true
+        client:
+          $ref: '#/components/schemas/WhoAmIClientResponseData'
         environment_id:
           type: string
           nullable: true
