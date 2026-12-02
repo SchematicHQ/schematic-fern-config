@@ -24382,6 +24382,20 @@ components:
       required:
         - keys
       title: UpsertUserSubRequestBody
+    UpsertZuoraCreditBundleMappingRequestBody:
+      type: object
+      properties:
+        credit_bundle_id:
+          type: string
+          description: The credit bundle a payment for the rate plan grants
+        rate_plan_id:
+          type: string
+          description: ID of the Zuora product rate plan the credit pack is sold as
+          maxLength: 255
+      required:
+        - credit_bundle_id
+        - rate_plan_id
+      title: UpsertZuoraCreditBundleMappingRequestBody
     UsageBasedEntitlementRequestBody:
       type: object
       properties:
@@ -25323,6 +25337,45 @@ components:
         - checked_at
         - healthy
       title: ZuoraConnectionHealth
+    ZuoraCreditBundleMapping:
+      type: object
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        credit_bundle_id:
+          type: string
+        credit_bundle_name:
+          type: string
+        credit_bundle_quantity:
+          type: integer
+          format: int64
+          nullable: true
+        credit_bundle_status:
+          $ref: '#/components/schemas/BillingCreditBundleStatus'
+        credit_id:
+          type: string
+        credit_name:
+          type: string
+        id:
+          type: string
+        rate_plan_id:
+          type: string
+          description: ID of the Zuora product rate plan the credit pack is sold as
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - created_at
+        - credit_bundle_id
+        - credit_bundle_name
+        - credit_bundle_status
+        - credit_id
+        - credit_name
+        - id
+        - rate_plan_id
+        - updated_at
+      title: ZuoraCreditBundleMapping
     ZuoraIntegrationConfig:
       type: object
       properties:
@@ -40502,6 +40555,156 @@ paths:
                   - data
                   - params
                 title: GetZuoraCalloutSigningSecretResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /integrations/zuora/credit-bundle-mappings:
+    get:
+      operationId: listZuoraCreditBundleMappings
+      summary: List zuora credit bundle mappings
+      tags:
+        - integrationsapi
+      parameters:
+        - name: limit
+          in: query
+          description: Page limit (default 100)
+          schema:
+            type: integer
+            description: Page limit (default 100)
+            format: int64
+            example: '100'
+            maximum: 250
+            minimum: 0
+        - name: offset
+          in: query
+          description: Page offset (default 0)
+          schema:
+            type: integer
+            description: Page offset (default 0)
+            format: int64
+            example: '0'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ZuoraCreditBundleMapping'
+                    title: ListZuoraCreditBundleMappingsResponseData
+                    maxItems: 250
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      limit:
+                        type: integer
+                        description: Page limit (default 100)
+                        format: int64
+                        example: '100'
+                        maximum: 250
+                        minimum: 0
+                      offset:
+                        type: integer
+                        description: Page offset (default 0)
+                        format: int64
+                        example: '0'
+                    title: ListZuoraCreditBundleMappingsParams
+                required:
+                  - data
+                  - params
+                title: ListZuoraCreditBundleMappingsResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      operationId: upsertZuoraCreditBundleMapping
+      summary: Upsert zuora credit bundle mapping
+      tags:
+        - integrationsapi
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertZuoraCreditBundleMappingRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ZuoraCreditBundleMapping'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: UpsertZuoraCreditBundleMappingParams
+                required:
+                  - data
+                  - params
+                title: UpsertZuoraCreditBundleMappingResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /integrations/zuora/credit-bundle-mappings/{mapping_id}:
+    delete:
+      operationId: deleteZuoraCreditBundleMapping
+      summary: Delete zuora credit bundle mapping
+      tags:
+        - integrationsapi
+      parameters:
+        - name: mapping_id
+          in: path
+          description: mapping_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DeleteResponse'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: DeleteZuoraCreditBundleMappingParams
+                required:
+                  - data
+                  - params
+                title: DeleteZuoraCreditBundleMappingResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
