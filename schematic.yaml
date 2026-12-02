@@ -2603,6 +2603,19 @@ components:
             balance is settled. Absent means no limit.
           format: double
           nullable: true
+        overdraft_max_limit:
+          type: number
+          description: >-
+            The highest overdraft limit a company may set for itself, in
+            credits. Absent means a company may pick any limit.
+          format: double
+          nullable: true
+        overdraft_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may set their own overdraft limit for
+            this credit. When true, overdraft_limit is the default for a company
+            that has not set one.
         plan:
           $ref: '#/components/schemas/PreviewObjectResponseData'
         plan_id:
@@ -2721,6 +2734,7 @@ components:
         - auto_topup_self_service
         - rollover_percentage
         - postpaid_enabled
+        - overdraft_user_controlled
         - billing_mode
         - price_tiers
         - warning_tiers
@@ -7083,6 +7097,12 @@ components:
           type: number
           format: double
           nullable: true
+        billing_credit_overdraft_max_limit:
+          type: number
+          format: double
+          nullable: true
+        billing_credit_overdraft_user_controlled:
+          type: boolean
         billing_credit_postpaid_enabled:
           type: boolean
         billing_credit_postpaid_rate_per_unit:
@@ -7210,6 +7230,7 @@ components:
         - billing_credit_auto_topup_self_service
         - billing_credit_can_buy_bundles
         - billing_credit_postpaid_enabled
+        - billing_credit_overdraft_user_controlled
         - rollover_percentage
         - company_credit_amount
         - scaling
@@ -9264,6 +9285,25 @@ components:
           nullable: true
           exclusiveMinimum: true
           minimum: 0
+        overdraft_max_limit:
+          type: number
+          description: >-
+            Optional highest overdraft limit a company may set for itself, in
+            credits. When overdraft_user_controlled is true, requires an
+            overdraft_limit no higher than it. Omit to let a company pick any
+            limit.
+          format: double
+          nullable: true
+          exclusiveMinimum: true
+          maximum: 9999999999
+          minimum: 0
+        overdraft_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may set their own overdraft limit for
+            this credit. When true, overdraft_limit is the default for a company
+            that has not set one.
+          nullable: true
         plan_id:
           type: string
         plan_version_id:
@@ -17483,6 +17523,12 @@ components:
           type: number
           format: double
           nullable: true
+        billing_credit_overdraft_max_limit:
+          type: number
+          format: double
+          nullable: true
+        billing_credit_overdraft_user_controlled:
+          type: boolean
         billing_credit_postpaid_enabled:
           type: boolean
         billing_credit_postpaid_rate_per_unit:
@@ -17599,6 +17645,7 @@ components:
         - billing_credit_auto_topup_self_service
         - billing_credit_can_buy_bundles
         - billing_credit_postpaid_enabled
+        - billing_credit_overdraft_user_controlled
         - rollover_percentage
         - company_credit_amount
         - scaling
@@ -22699,6 +22746,25 @@ components:
           nullable: true
           exclusiveMinimum: true
           minimum: 0
+        overdraft_max_limit:
+          type: number
+          description: >-
+            Optional highest overdraft limit a company may set for itself, in
+            credits. When overdraft_user_controlled is true, requires an
+            overdraft_limit no higher than it. Send null to let a company pick
+            any limit.
+          format: double
+          nullable: true
+          exclusiveMinimum: true
+          maximum: 9999999999
+          minimum: 0
+        overdraft_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may set their own overdraft limit for
+            this credit. When true, overdraft_limit is the default for a company
+            that has not set one.
+          nullable: true
         postpaid_enabled:
           type: boolean
           description: >-
