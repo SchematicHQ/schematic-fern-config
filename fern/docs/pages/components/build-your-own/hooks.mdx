@@ -204,7 +204,7 @@ type InvoiceQuery = { includePending?: boolean };
 type InvoicePage = { invoices: Invoice[]; count: number; hasMore: boolean };
 ```
 
-The invoice history, `INVOICE_PAGE_SIZE` (12) invoices a page. `count` is how many invoices the query matches on the server, so a list showing four rows can say how many the company has. `hasMore` is that count set against the rows loaded, and an empty page ends the list regardless. `loadMore` appends the next page, settles when it lands, and never rejects; read `error` for the failure, and the rows already fetched stay put. `isPending` is true while the page is on the wire, so a button can disable itself without awaiting anything, and clicking twice makes one request. `refetch` re-requests every page loaded so far, not only the first.
+The invoice history, `INVOICE_PAGE_SIZE` (12) invoices a page. `count` is how many invoices the query matches on the server, so a list showing four rows can say how many the company has. `hasMore` is that count set against the rows loaded, and an empty page ends the list regardless. `loadMore` appends the next page, settles when it lands, and never rejects; read `error` for the failure, and the rows already fetched stay put. `isPending` is true while the page is on the wire, and a second `loadMore` call meanwhile makes no new request. `refetch` re-requests every page loaded so far, not only the first.
 
 `{ includePending: true }` includes unpaid invoices that are not yet due. Each distinct query is its own list with its own paging, so `useInvoices({ includePending: true })` and `useInvoices()` never share rows. The hook keys by value, so an inline object literal is fine.
 

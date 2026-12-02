@@ -225,7 +225,7 @@ Schematic picks the rates for each event from its `provider` and `response_model
 
 An entry for the undated name therefore covers every snapshot of that model, and an entry for a dated name takes precedence for that one snapshot.
 
-In the app, add rates per model in the plan entitlement or company override form. Under **Token Rates**, the **Default Rates** card holds the default rates, and each model with its own rates has a card below it. Click **Add Model Rate** and pick a model. The picker suggests models that the feature's events named in the last 30 days, with their event counts, followed by models Schematic has a list price for. For a model it does not list, type the provider and model as your events send them, such as `acme/my-model`. A new card starts with a copy of the default rates, so change only the rates that differ for that model. The model on a card cannot be changed, so to rate a different model, remove the card and add another. While the feature has model rates, the example on a recent call says which rates priced that call.
+In the app, add rates per model in the plan entitlement or company override form. Under **Token Rates**, the **Default Rates** card holds the default rates, and each model with its own rates has a card below it. Click **Add Model Rate** and pick a model. For a model the picker does not list, type the provider and model as your events send them, such as `acme/my-model`. A new card starts with a copy of the default rates, so change only the rates that differ for that model. The model on a card cannot be changed, so to rate a different model, remove the card and add another.
 
 To set the same rate cards through the API, send `model_rates` with [Create plan entitlement](/api-reference/entitlements/create-plan-entitlement) or [Update plan entitlement](/api-reference/entitlements/update-plan-entitlement). Company overrides accept the same field through [Create company override](/api-reference/entitlements/create-company-override) and [Update company override](/api-reference/entitlements/update-company-override). The request below keeps the default rates from the example above and adds lower rates for two smaller models:
 
@@ -293,9 +293,9 @@ Each environment has a rate sheet of per-token prices you set for a provider and
 
 To manage the rate sheet in the app, mouse over **Catalog**, select **Credits**, and open the **Model Prices** tab. The table lists the price in effect today for each provider, model and currency, per million tokens. It shows Schematic's list prices and your rate sheet together, and marks your rate sheet's prices with an **Account** tag.
 
-To add a price, select **Add Price** and enter the provider and model as your events report them, the currency, a **Starts On** date, and a price per million tokens for any of **Input**, **Cached Input**, **Cache Creation Input** and **Output**. Fill in a price for each token type the model charges you for. The form converts each price to a per-token rate, and the start date takes effect at midnight UTC. When the rate sheet already has a price for the same model and currency on that date, the form shows "A price for this model and currency already starts on this date."
+To add a price, select **Add Price** and enter the provider and model as your events report them, the currency, a **Starts On** date, and a price per million tokens for any of **Input**, **Cached Input**, **Cache Creation Input** and **Output**. Fill in a price for each token type the model charges you for. The form converts each price to a per-token rate, and the start date takes effect at midnight UTC.
 
-On an **Account** row, **Edit** in the row menu changes the prices and leaves the provider, model, currency and start date as they are. **Delete** asks you to confirm, then removes the price. List prices have no row menu. In the app and through the MCP server, only admins can add, edit or delete a price.
+On an **Account** row, **Edit** in the row menu changes the prices and leaves the provider, model, currency and start date as they are. **Delete** removes the price. List prices cannot be edited or deleted. In the app and through the MCP server, only admins can add, edit or delete a price.
 
 To add a price through the API, call [Create account inference cost rate](/api-reference/events/create-account-inference-cost-rate) with a secret API key, or ask the Schematic MCP server, which uses its `create_inference_cost_rate` tool.
 
@@ -358,7 +358,7 @@ Pass a feature's event name as `event_subtype` to read that feature alone, and t
 
 To read the cost across every company in the environment, call [Get inference cost](/api-reference/events/get-inference-cost), or ask the Schematic MCP server, which answers with its `get_inference_cost` tool. The response has the same fields as the company read. With no `start_time` and `end_time`, the period is the current calendar month in UTC, and an explicit period can be at most 366 days long. A `by_model` entry with an `unpriced_event_count` above 0 names a model whose calls have no known cost, so add a rate sheet price for it, or send `cost` on its events.
 
-The **Model Prices** tab lists the same models in its **Unpriced Models** section, with the count of unpriced events each had in the last 30 days. The section is hidden when no model went unpriced.
+The **Model Prices** tab lists the same models in its **Unpriced Models** section, with the count of unpriced events each had in the last 30 days.
 
 In the app, the inference event and the credit ledger entry it burned each show the call's **Cost**, with whether it came from the cost you sent or the model's list price. An event with no cost reads **Unpriced**, never \$0.00.
 
