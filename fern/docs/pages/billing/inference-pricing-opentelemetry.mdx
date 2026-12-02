@@ -211,39 +211,29 @@ A span that carries `schematic.event` but is not a model call becomes a [track e
 A feature that calls a model several times, such as an agent that answers a support ticket, is one trace. Open a root span for the run, and make each model call and tool call a child of it.
 
 ```
-answer ticket                  root span for the run
-├── chat claude-sonnet-5-5     model call
-├── execute_tool lookup_order  tool call
-└── chat claude-sonnet-5-5     model call
+answer ticket
+├── chat claude-sonnet-5-5
+├── execute_tool lookup_order
+└── chat claude-sonnet-5-5
 ```
 
 ![One feature run in a tracing tool: a root span with two model calls and a tool call under it](../../assets/images/billing/otel-feature-run-trace.png)
 
-Open one of your own runs in the tracing tool you already use and compare it to this picture. A run that draws as one tree, with every model call under the feature that made it, is in the shape Schematic reads.
+Your own runs should draw the same way in the tracing tool you already use: one tree, with every model call under the feature that made it.
 
-Schematic derives events from the trace one span at a time:
-
-| Span | What Schematic derives |
-|---|---|
-| Root span with `schematic.event` | A track event for the run, with a quantity from `schematic.quantity`, or 1 when it is unset |
-| Root span without `schematic.event` | Nothing |
-| `chat` span with `schematic.event` | An inference event that burns credits for that feature |
-| `chat` span without `schematic.event` | An inference event that is stored and costed, and burns no credits |
-| `execute_tool` span without `schematic.event` | Nothing |
-
-### Choose where the event name goes
+### Bill each call or bill the run
 
 To bill each call, put `schematic.event` on the model-call spans, as `tagModelCalls` does, and leave it off the root. Each call burns credits at your token rates.
 
-To bill the run, put `schematic.event` on the root span only, with the event name of a feature you meter per run. The run becomes one track event. Each model call under it is costed without a burn, so the company's [Cost section](/billing/inference-pricing#track-what-calls-cost-you) still shows what the run's calls cost you.
+To bill the run, put `schematic.event` on the root span only, with the event name of a feature you meter per run. The root becomes one track event. Each model call under it is stored and costed and burns no credits, so the company's [Cost section](/billing/inference-pricing#track-what-calls-cost-you) shows what the run's calls cost you.
 
-Put the event name on one level or the other. A run that carries it on the root and on its model calls produces a track event and a burn for each call, and bills both when both features have a price.
+A run that carries `schematic.event` on the root and on its model calls produces a track event and a burn for each call, and bills both when both features have a price.
 
 ### Set the company on every span
 
-Schematic resolves the company and user for each span from that span's own attributes, then from its resource. Set `schematic.company.*` and `schematic.user.*` on the root span and on each model-call span, or once on the resource when the process serves one company. A model-call span with neither is rejected for a missing company, even when its root span names one.
+Schematic resolves the company and user for each span from that span's own attributes, then from its resource. Set them on the root span and on each model-call span, or once on the resource when the process serves one company. A model-call span with neither is rejected for a missing company, even when its root span names one.
 
-This run bills per ticket. The root span carries the event name, and `withSchematic` passes only the company and user to the model calls inside it:
+This run bills per ticket. The root span carries the event name, and `withSchematic` passes the company and user to the model calls inside it:
 
 ```typescript
 import { trace } from "@opentelemetry/api";
@@ -266,12 +256,13 @@ const answer = await tracer.startActiveSpan(
 
 ### Keep the root in the export
 
-Export the root span, and any spans between it and the model calls, along with the model calls. Two setups leave them out:
+Export the root span, and any spans between it and the model calls, along with the model calls.
 
-- The Collector filter in [Send through an OpenTelemetry Collector](#send-through-an-opentelemetry-collector) forwards only model-call spans and spans tagged with `schematic.event`. Tag the root span with `schematic.event`, or widen the filter, to send it.
-- A service that continues a trace its caller started, from a `traceparent` header, exports spans whose parents live in the caller's telemetry. Open a span for the run in your own service and export it, so the model calls it makes have a parent in what you send.
+The Collector filter in [Send through an OpenTelemetry Collector](#send-through-an-opentelemetry-collector) forwards only model-call spans and spans tagged with `schematic.event`, so it drops a root span that has no event name. Add a condition for your root span's name to keep it.
 
-Schematic bills each span on its own, so a trace with missing parents still bills correctly. Each event keeps its span's trace id, span id and parent span id, and the events from one run share a trace id only when the run is one trace.
+A service that continues a trace its caller started, from a `traceparent` header, exports spans whose parents live in the caller's telemetry. Open a span for the run in your own service, so the model calls it makes have a parent in what you send.
+
+A trace with missing parents still bills correctly, because Schematic derives each event from one span. Each event keeps its span's trace id, span id and parent span id, so the events from one run share a trace id only when the run is one trace.
 
 ## Reserve credits for a call
 
