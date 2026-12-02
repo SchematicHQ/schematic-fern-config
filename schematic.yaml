@@ -391,14 +391,6 @@ components:
           description: 'Discriminator: always "audit-log" for this variant'
           enum:
             - audit-log
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
-          maxItems: 100
         q:
           type: string
           description: Free-text search over audit log entries
@@ -6651,14 +6643,6 @@ components:
             Restrict the export to companies with (or without) a monetized
             subscription
           nullable: true
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
-          maxItems: 100
         plan_id:
           type: string
           description: >-
@@ -10060,6 +10044,15 @@ components:
           $ref: '#/components/schemas/DataExportType'
         metadata:
           $ref: '#/components/schemas/DataExportMetadata'
+        notification_email_recipient_email_addresses:
+          type: array
+          description: >-
+            Account member emails to notify when the export completes; empty
+            means the artifact is only retrievable via the API
+          items:
+            type: string
+          nullable: true
+          maxItems: 100
         output_file_type:
           $ref: '#/components/schemas/DataExportOutputFileType'
       required:
@@ -11407,14 +11400,6 @@ components:
           description: 'Discriminator: always "credit-balance" for this variant'
           enum:
             - credit-balance
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
-          maxItems: 100
       required:
         - export_type
       title: CreditBalanceExportMetadata
@@ -12098,14 +12083,6 @@ components:
             Restrict the export to ledger entries for this feature ID (starting
             with 'feat_')
           nullable: true
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
-          maxItems: 100
         source_event_id:
           type: string
           description: >-
@@ -13947,14 +13924,6 @@ components:
             Restrict the export to flag-check events for this flag ID (starting
             with 'flag_')
           nullable: true
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
-          maxItems: 100
         start_time:
           type: string
           description: Restrict the export to events captured at or after this time
@@ -24784,14 +24753,6 @@ components:
           items:
             type: string
           nullable: true
-          maxItems: 100
-        notification_email_recipient_email_addresses:
-          type: array
-          description: >-
-            Account member emails to notify when the export completes; empty
-            means the artifact is only retrievable via the API
-          items:
-            type: string
           maxItems: 100
         plan_id:
           type: string
