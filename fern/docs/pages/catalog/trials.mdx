@@ -46,6 +46,20 @@ The plan editor applies grant changes before it checks the trial, so you can cha
 
 A credit grant that already tops up or bills in arrears on a plan with a trial keeps its policy in the credit grant form and stays editable. Schematic only refuses a change that moves a grant from Block usage to a top-up or arrears policy while the plan has a trial.
 
+## When a Stripe trial ends
+
+Stripe decides what happens to a subscription whose trial ends with no payment method on file, using the subscription's `trial_settings.end_behavior.missing_payment_method` setting. When Schematic starts a trial, it sets that value from the **Payment Method** rule in [Lifecycle settings](/catalog/lifecycle#trials): `create_invoice` when a payment method is required, and `cancel` when it is not. A trial created in Stripe, or one whose setting is changed in Stripe, keeps the value Stripe has, and Schematic follows the result even when it differs from your Lifecycle settings.
+
+| Stripe setting | Stripe subscription after the trial | The company in Schematic |
+| --- | --- | --- |
+| `create_invoice` | `active`, or `past_due` while the invoice is unpaid | Keeps the plan and its entitlements. Stripe's retry settings decide when an unpaid subscription is canceled. See [handling missed Stripe payments](/integrations/stripe#handling-missed-stripe-payments). |
+| `cancel` | `canceled` | Moves to the Trial Expiry Plan. With no Trial Expiry Plan set, it moves to the fallback plan. |
+| `pause` | `paused` | Moves to the Trial Expiry Plan or the fallback plan, the same as `cancel`. When the subscription is resumed in Stripe, the company moves back onto the subscription's plan. |
+
+Schematic never sets `pause`, so a `paused` trial subscription comes from a trial set up or edited in Stripe.
+
+To give a company more time, choose **Edit Trial** on its profile and set a later date. Schematic moves the trial end on the Stripe subscription, and the company keeps its entitlements until the new date.
+
 ## Trial eligibility
 
 Trial eligibility decides whether Schematic offers a company a trial at all, and you choose the rule under **Trial Eligibility** in [Lifecycle settings](/catalog/lifecycle#trials).
