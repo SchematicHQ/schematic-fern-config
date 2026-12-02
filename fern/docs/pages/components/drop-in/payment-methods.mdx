@@ -41,7 +41,7 @@ Adding a method renders Stripe's Payment Element from `@stripe/stripe-js` and `@
 
 ## The card
 
-The pill names the default method: "Card ending in 4242", a bank by its name and the account's last four digits, a Link account by its email. Each method wears its brand's mark before the label. With nothing on file the pill reads "No payment method added yet" and offers Add instead of Edit.
+The pill names the default method: "Card ending in 4242", a bank by its name and the account's last four digits, a Link account by its email. With nothing on file the pill reads "No payment method added yet" and offers Add instead of Edit.
 
 When the default card has fewer than four months left, the header says "Expires in 2 mo", or "Expired" once its month has arrived.
 
@@ -49,13 +49,13 @@ The default is whichever method the server marks: the subscription's own payment
 
 ## The dialog
 
-Edit opens a modal titled "Edit payment details", closed by Escape, the backdrop, or the control in its header. It repeats the heading and the expiry warning, then the pill, with Remove in place of Edit. "Choose different payment method" unfolds the other methods, each with when a card expires ("Expires 8/27"), Set default, and a remove control where `canRemove` allows, then a full-width "Add new payment method" that opens the form.
+Edit opens a modal titled "Edit payment details". It repeats the heading and the expiry warning, then the pill, with Remove in place of Edit. "Choose different payment method" unfolds the other methods, each with when a card expires ("Expires 8/27"), Set default, and a remove control where `canRemove` allows, then "Add new payment method", which opens the form.
 
-Remove, Set default, "Add new payment method", and "Try again" are disabled while a change is in flight; the toggle, the close control, and the card's Edit stay available. A change that lands leaves the dialog as it was over the refreshed list. One that fails is reported at the foot of the dialog, "Error updating payment method. Please try again." or "Error deleting payment method. Please try again.", with "Try again" to re-run it.
+A change that lands leaves the dialog as it was over the refreshed list. One that fails is reported at the foot of the dialog, "Error updating payment method. Please try again." or "Error deleting payment method. Please try again.", with "Try again" to re-run it.
 
 ## Adding a method
 
-The form mints a Stripe SetupIntent, mounts Stripe's Payment Element on it, and confirms the setup in place. The saved method becomes the default, and the dialog returns to it. "Save payment method" waits until Stripe calls the fields complete and reads "Loading" while it saves. "Select existing payment method" goes back without saving. With nothing on file the dialog opens straight onto the form.
+The form mints a Stripe SetupIntent, mounts Stripe's Payment Element on it, and confirms the setup in place. The saved method becomes the default, and the dialog returns to it. "Save payment method" waits until Stripe calls the fields complete. With nothing on file the dialog opens straight onto the form.
 
 Stripe's own wording shows for a declined card or an invalid field. Any other failure reads "A problem occurred while saving your payment method." If minting the SetupIntent fails, the form reads "Error initializing payment method change. Please try again." If the form cannot load, including when the SetupIntent comes back without a client secret, including when the browser blocks Stripe or its fields do not come up within ten seconds, it says so and suggests the browser's privacy settings may be the cause.
 

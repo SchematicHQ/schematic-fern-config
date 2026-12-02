@@ -117,7 +117,7 @@ With [scheduled downgrades](#scheduled-downgrades) on, the downgrade waits for t
 
 When the paid subscription ends, the timing of the usage charge depends on how it ends:
 
-- When you move the company to a free plan in Manage Plan, or the company picks a free plan in checkout, the paid period ends on the day of the change. Stripe bills the usage so far on a final invoice that day. The pane shows "No billing" for the new plan and hides the **Billing period renewal date** field.
+- When you move the company to a free plan in Manage Plan, or the company picks a free plan in checkout, the paid period ends on the day of the change. Stripe bills the usage so far on a final invoice that day.
 - When the company cancels its own subscription in the components, the subscription runs to the end of the period it paid for. Stripe bills the period's usage on the final invoice when the period ends.
 - In the **Cancel Subscription** dialog, **Cancel at end of billing period** bills the usage when the period ends. **Cancel immediately** bills the usage so far on a final invoice the same day.
 
@@ -226,7 +226,7 @@ The payment fields appear when the company has no active subscription and you pi
 | **Send an invoice** | Stripe emails an invoice to the **Billing email** with the **Payment terms** you pick, from Net 7 to Net 60. Leave **Payment terms** empty for Net 30. |
 | **Paid outside of Stripe** | Use this when the customer has already paid, for example by bank transfer against a quote. Schematic records the first invoice in Stripe as paid without emailing it, and the company gets the plan straight away. |
 
-If the company has a billing profile, the panel starts on the profile's payment method and says so under the field. **Paid outside of Stripe** only asks for a billing email when the company's Stripe customer has none, because Stripe needs one to issue the invoice even though nobody receives it.
+If the company has a billing profile, the panel starts on the profile's payment method. **Paid outside of Stripe** only asks for a billing email when the company's Stripe customer has none, because Stripe needs one to issue the invoice even though nobody receives it.
 
 ### Deciding when the company gets the plan
 
@@ -264,7 +264,7 @@ On the company's profile, open the **Subscription** tab, open the menu on the su
 
 ![Pause subscription in the subscription card menu](../../assets/images/catalog/catalog-pause-subscription-menu.png)
 
-Pick a length from 1 to 6 months under **Pause For**, and the dialog shows the date billing pauses and the date it resumes.
+Pick a length from 1 to 6 months under **Pause For**.
 
 ![Pause subscription dialog](../../assets/images/catalog/catalog-pause-subscription-dialog.png)
 
@@ -274,17 +274,17 @@ The pause starts when the current billing period ends, so the customer keeps the
 
 ### While a subscription is paused
 
-As soon as you confirm, the subscription card shows a **Paused** pill and, under **Period**, the date the pause ends, such as "Paused until April 10, 2027". Both appear while the customer is still in the period they paid for.
+The subscription card shows the pause and the date it ends as soon as you confirm, even while the customer is still in the period they paid for.
 
 ![A paused subscription with Manage Plan disabled](../../assets/images/catalog/catalog-paused-subscription.png)
 
-Schematic refuses plan changes on a paused subscription. In the app, **Manage Plan** and the plan and add-on edit buttons are disabled. A customer who tries to change plans in the [customer portal](/components/customer-portal) sees "Plan changes are unavailable while this subscription is paused." To change the plan, resume the subscription first. You can still cancel a paused subscription.
+Schematic refuses plan changes on a paused subscription. A customer who tries to change plans in the [customer portal](/components/customer-portal) sees "Plan changes are unavailable while this subscription is paused." To change the plan, resume the subscription first. You can still cancel a paused subscription.
 
 Seat counts still follow the company's traits while the subscription is paused. When a trait behind an overage or tiered entitlement changes, Schematic updates the quantity on the subscription without proration and without raising an invoice, and the customer is billed for the count in place when billing resumes.
 
 ### Resuming a subscription
 
-To end a pause early, choose **Resume subscription** from the same menu. The confirmation dialog tells you which of these happens before you confirm:
+To end a pause early, choose **Resume subscription** from the same menu. What happens to billing depends on when you resume:
 
 | When you resume | What happens to billing |
 |--------|--------------|

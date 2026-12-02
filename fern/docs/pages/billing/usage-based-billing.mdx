@@ -73,7 +73,7 @@ This is ideal for scenarios where many customers will fall into the plan's quota
 
 A feature's usage period and a plan's billing period often line up, such as a monthly allowance on a monthly price, but they can differ. A plan billed quarterly or yearly can give each company a monthly allowance and bill overage every month. For example, a yearly plan can include 10,000 API calls a month and charge for each call past that at the end of every month, while the plan itself renews once a year.
 
-To set this up with Stripe connected, give the plan a quarterly or yearly price and add an overage entitlement on an event-based feature with a monthly period. The editor confirms the setup with a note: "This plan has a quarterly or yearly price, so overage on this monthly allowance is assessed each month and invoiced separately from the plan, for every subscription."
+To set this up with Stripe connected, give the plan a quarterly or yearly price and add an overage entitlement on an event-based feature with a monthly period.
 
 At the end of each month, Schematic measures that month's usage against the allowance and invoices any overage on its own Stripe invoice, separate from the plan's invoice. The month follows the date the allowance resets. Every subscription to the plan is billed this way, including subscriptions on the plan's monthly price.
 
@@ -103,13 +103,13 @@ A customer who uses 150 units would be charged \$144 (\$9 + 150*\$0.90). Notice 
 1. Navigate to a plan with a metered entitlement.
 2. Click on the entitlement that you'd like to monetize.
 3. For Type, select "Tiered".
-4. Then, a second Type option will appear below and select "Volume".
+4. For the second Type, select "Volume".
 
 ![Volume pricing](../../assets/images/billing/ubp-entitlement-configuration-volume-pricing-1.png)
 
-5. You can then configure the tiers for the volume pricing. To add a new tier, click the "+ Add another tier" button below the table.
+5. You can then configure the tiers for the volume pricing.
 6. The configuration for our example is shown in the screenshot below.
-7. When you're done, click "Save changes" to save your changes.
+7. Click "Save changes".
 
 ![Volume pricing](../../assets/images/billing/ubp-entitlement-configuration-volume-pricing-2.png)
 
@@ -139,13 +139,13 @@ Because the customer had usage in 2 different tiers, they paid the flat fee pric
 1. Navigate to a plan with a metered entitlement.
 2. Click on the entitlement that you'd like to monetize.
 3. For Type, select "Tiered".
-4. Then, a second "Type" option will appear below and select "Graduated".
+4. For the second "Type", select "Graduated".
 
 ![Volume pricing](../../assets/images/billing/ubp-entitlement-configuration-graduated-pricing-1.png)
 
-5. You can then configure the tiers for the graduated pricing. To add a new tier, click the "+ Add another tier" button below the table.
+5. You can then configure the tiers for the graduated pricing.
 6. The configuration for our example is shown in the screenshot below.
-7. When you're done, click "Save changes" to save your changes.
+7. Click "Save changes".
 
 ![Volume pricing](../../assets/images/billing/ubp-entitlement-configuration-graduated-pricing-2.png)
 
@@ -167,16 +167,14 @@ name, then bills the remaining usage at the end of the period as usual.
 3. Turn on "Billing threshold".
 4. Enter the "Usage threshold (units)", the amount of usage that triggers the early invoice. The minimum is 50 units.
 
-Below the field, Schematic converts the units into money at the unit price you have already configured,
-so you can confirm that 10,000 units at \$0.02 comes to \$200 of usage before you save. In Stripe, the
-value lands on the subscription item as a usage billing threshold.
+In Stripe, the value lands on the subscription item as a usage billing threshold.
 
 ### What the customer sees
 
 Your buyer sees the threshold before they pay, which matters when your terms of service describe when
 you invoice. On the line item for that feature, in both checkout and the [pricing table](/components/element-library)
-component, Schematic renders an info icon next to the price. The customer hovers it to read the
-threshold that triggers an early invoice and to see that the rest is billed monthly.
+component, Schematic shows the threshold that triggers an early invoice and that the rest is billed
+monthly.
 
 ## Negative quantities (usage adjustments)
 
