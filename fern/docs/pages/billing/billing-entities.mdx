@@ -102,6 +102,26 @@ With either setting, your team can change a subscribing company's plan from **Ma
 
 When a company with no subscription buys a plan in components, the new subscription bills that company itself, because only the app and secret-key API requests can name a billing entity. To have a parent pay for a new subscription, start it from **Manage Plan** or from `POST /manage-plan` with `billing_entity_id`.
 
+## Rolling out a custom plan change to subscribing companies
+
+When a billing entity is on a [custom plan](/catalog/custom-plans), each company it pays for can have its own custom plan based on the billing entity's. On a subscribing company's profile, the "Billed via" banner has a button named for the billing entity, such as **Start from Advanced Analytics Ltd's Custom Plan**. It copies the billing entity's entitlements, price, credit grants and renewal setting into a draft custom plan for the subscribing company, which you then finalize.
+
+After you publish a change to the billing entity's custom plan, open the plan's menu and choose **Roll out to companies it pays for**. The dialog lists what the last publish changed and the companies the billing entity pays for. Untick a company to keep its custom plan on its current version. A company that is not on a custom plan of its own is listed with the reason and cannot be selected. Click the button that counts the selected companies, such as **Roll Out to 3 Companies**.
+
+The rollout applies only what the last publish changed: entitlements added, changed or removed, credit grants, and the price. Anything else a subscribing company's plan does differently stays as it is. On an entitlement the subscribing company already has, it keeps its own included amount, soft limit and committed pay-in-advance quantity, and takes the price and every other setting from the billing entity. An overage price's free tier follows the subscribing company's soft limit. When the billing entity's change moves the entitlement to a different value type or price behavior, the subscribing company takes the billing entity's quantities too, because its own may no longer fit. An entitlement new to the subscribing company arrives with the billing entity's quantities.
+
+When the last publish changed only quantities, the dialog reads "The last publish changed nothing the companies could take on." and the rollout cannot start.
+
+Each subscribing company moves to its new version at its next renewal, and the dialog reports its result:
+
+| Result | Meaning |
+| --- | --- |
+| Changes at renewal | The company's custom plan has a new version, and the company moves to it at renewal. |
+| Already has it | The company's plan already matches the change. |
+| Failed | The company's plan did not change. The reason appears under it. |
+
+A company fails when its custom plan has unpublished changes, charges in a different currency from the billing entity's, or still has an earlier rolled-out change waiting for its renewal. One rollout reaches up to 1,000 companies.
+
 ## How billing entities appear in Stripe
 
 The subscription lives on the **billing entity's** Stripe customer, so you will find it under the paying company in Stripe, not the subscribing company. Two pieces of metadata on the Stripe subscription tell you which company is which:
