@@ -60,26 +60,6 @@ Schematic tracks the result. The plan's **Billing** tab shows the invoice status
 
 Like standard plans, custom plans are versioned. Editing a finalized custom plan creates a new draft version that you can review and publish, and you can track changes on the plan's **Migrations** tab. Because a custom plan only ever applies to one company, publishing a new version updates that single company. See [Plan Versions](/catalog/plans#plan-versions) for how versioning works.
 
-### Rolling a change out to the companies a payer pays for
-
-When one company pays for others through [billing entities](/billing/billing-entities), each company it pays for can have its own custom plan based on the payer's. On the profile of a company whose payer is on a custom plan, the "Billed via" banner has a button named for the payer, such as **Start from Acme's Custom Plan**. It copies the payer's entitlements, price, credit grants and renewal setting into a draft custom plan for that company, which you then finalize.
-
-After you publish a change to the payer's custom plan, open the plan's menu and choose **Roll out to companies it pays for**. The dialog lists what the last publish changed and the companies the payer pays for. Untick a company to keep its custom plan on its current version. A company that is not on a custom plan of its own is listed with the reason and cannot be selected. Click the button that counts the selected companies, such as **Roll Out to 3 Companies**.
-
-The rollout applies only what the last publish changed: entitlements added, changed or removed, credit grants, and the price. Anything else a company's plan does differently stays as it is. On an entitlement the company already has, the company keeps its own included amount, soft limit and committed pay-in-advance quantity, and takes the price and every other setting from the payer. An overage price's free tier follows the company's soft limit. When the payer's change moves the entitlement to a different value type or price behavior, the company takes the payer's quantities too, because its own may no longer fit. An entitlement new to the company arrives with the payer's quantities.
-
-When the last publish changed only quantities, the dialog reads "The last publish changed nothing the companies could take on." and the rollout cannot start.
-
-Each company moves to its new version at its next renewal, and the dialog reports its result:
-
-| Result | Meaning |
-| --- | --- |
-| Changes at renewal | The company's custom plan has a new version, and the company moves to it at renewal. |
-| Already has it | The company's plan already matches the change. |
-| Failed | The company's plan did not change. The reason appears under it. |
-
-A company fails when its custom plan has unpublished changes, charges in a different currency from the payer's, or still has an earlier rolled-out change waiting for its renewal. One rollout reaches up to 1,000 companies.
-
 ## Learn more
 
 - [Creating a Custom Plan](/catalog/guides/custom-plans) for the full walkthrough
