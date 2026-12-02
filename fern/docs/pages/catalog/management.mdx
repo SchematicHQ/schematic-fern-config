@@ -61,7 +61,7 @@ When determining if a plan change is an upgrade or downgrade, the following logi
 
 ### Period changes
 
-When a company upgrades to a new plan, Schematic will maintain the current billing period (e.g. if you are 15 days into your billing period, you will remain on day 15 after the upgrade). 
+When a company upgrades to a new plan, Schematic will maintain the current billing period (e.g. if you are 15 days into your billing period, you will remain on day 15 after the upgrade). An upgrade from a subscription that charges nothing to one that charges something instead starts a new billing period on the day of the change, and Stripe charges the first period at once. See [Upgrade](#upgrade).
 
 However, if the plan change is a downgrade, Schematic will reset the billing period (e.g. the new plan will start on day 1 of the new billing period). If [scheduled downgrades](#scheduled-downgrades) are enabled, the downgrade is deferred to the end of the current billing period and the customer retains access to their current plan until then.
 
@@ -78,7 +78,8 @@ Stripe bills pay-as-you-go, overage, and tiered prices in arrears, at the end of
 | Change | Billing period | Usage so far this period |
 | --- | --- | --- |
 | [Upgrade](#upgrade) | Keeps the current period and renewal date | Billed when the period ends, at the new plan's prices. Usage of a feature the new plan does not charge for is never billed. |
-| [Upgrade](#upgrade) to a longer billing period, or from a plan whose prices are all $0 | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
+| [Upgrade](#upgrade) to a longer billing period | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
+| [Upgrade](#upgrade) from a subscription that charges nothing | Starts a new period on the day of the change, and Stripe charges that period at once | None to bill, because the subscription has no usage prices |
 | [Upgrade from a trial](#upgrade-from-a-trial) | Starts a new period on the day of the change | None to bill, because a plan with a trial has no usage prices |
 | [Subscribe](#subscribe) from a free plan | Starts a new period on the day of the change | None to bill, because a free plan has no usage prices |
 | [Downgrade](#downgrade) | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
@@ -94,10 +95,12 @@ The **Subscription changes** pane in Manage Plan shows the outcome before you sa
 
 An upgrade keeps the billing period, so the company's renewal date does not move. Usage of a feature that both plans charge for carries over to the new plan, and Stripe bills it at the new plan's price when the period ends. Usage of a feature that the new plan leaves out, or includes without a usage price, is never billed. The pane shows that feature's row struck through, with "Not billed after this change".
 
-Two kinds of upgrade start a new billing period on the day of the change instead, and Stripe bills the usage so far on the change's invoice:
+Two kinds of upgrade start a new billing period on the day of the change instead:
 
-- An upgrade to a longer billing period, such as monthly to yearly.
-- An upgrade from a plan whose prices are all $0.
+- An upgrade to a longer billing period, such as monthly to yearly. Stripe bills the usage so far on the change's invoice.
+- An upgrade from a subscription that charges nothing to one that charges something. A subscription charges nothing when it has no base price above $0, no paid add-on, and no usage price, so adding a paid add-on to a $0 plan counts as well.
+
+On an upgrade from a subscription that charges nothing, Stripe invoices the new period on the day of the change, whatever the **On Upgrade** billing rule in [Plan change rules](/catalog/lifecycle#plan-change-rules) says. Checkout quotes that invoice as the amount due now and asks the customer for a payment method before it completes. A change that starts a trial charges nothing until the trial ends, and converting a trial follows [Upgrade from a trial](#upgrade-from-a-trial).
 
 #### Upgrade from a trial
 
