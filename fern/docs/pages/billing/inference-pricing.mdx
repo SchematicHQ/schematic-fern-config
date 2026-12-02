@@ -348,11 +348,41 @@ With no `start_time` and `end_time`, the period is the company's current billing
 - `by_model`, the cost and event count per provider and response model.
 - `unpriced_event_count`, the events with no known cost. They add nothing to `costs`, so a count above 0 means the real cost is higher than reported. Send `cost` on those events to close the gap.
 
+To break the same period into days, call [Get company inference usage](/api-reference/companies/get-company-inference-usage). It takes the same `start_time` and `end_time`, with the same default and the same 366-day limit, and returns `points`, one entry for each UTC day that had inference events or credit burns, oldest first, with no entry for a day that had neither. Each entry gives:
+
+- `requests`, `input_tokens` and `output_tokens`, summed over the day's events, and `event_count`, the number of events.
+- `costs`, the day's cost per currency.
+- `credit_burns`, the credits inference events burned that day, one entry per credit type, net of refunds. A burn counts on the day the credit ledger recorded it, so a backdated event can burn on a later day than the one it counts on.
+
+Pass a feature's event name as `event_subtype` to read that feature alone, and the burns narrow to the features that use that event name. Leave it out to read every inference event together, and the days add up to the total the cost read returns for the same period.
+
 To read the cost across every company in the environment, call [Get inference cost](/api-reference/events/get-inference-cost), or ask the Schematic MCP server, which answers with its `get_inference_cost` tool. The response has the same fields as the company read. With no `start_time` and `end_time`, the period is the current calendar month in UTC, and an explicit period can be at most 366 days long. A `by_model` entry with an `unpriced_event_count` above 0 names a model whose calls have no known cost, so add a rate sheet price for it, or send `cost` on its events.
 
 The **Model Prices** tab lists the same models in its **Unpriced Models** section, with the count of unpriced events each had in the last 30 days. The section is hidden when no model went unpriced.
 
 In the app, the inference event and the credit ledger entry it burned each show the call's **Cost**, with whether it came from the cost you sent or the model's list price. An event with no cost reads **Unpriced**, never \$0.00.
+
+## See usage and cost on the company profile
+
+### Chart a feature's daily requests
+
+The **Usage Over Time** chart on the company profile plots inference features as well as track features. Pick an inference feature under **Feature or Credit**, and the chart plots its requests for each UTC day, with 0 on days without calls. Hover a day to see its input and output tokens. For an inference feature, **Start Date** goes back at most 365 days before **End Date**.
+
+### Read the Cost section
+
+A company that has sent inference events in the last year has a **Cost** section on its profile, under **Credit Balance**. The section reads the company's current billing period by default, and **This period**, **Last period** and **Last 3** switch between it, the period before it, and the last three together. The dates beside the heading are in UTC.
+
+| Figure | What it shows |
+| --- | --- |
+| **Inference cost** | What the period's calls cost you, one line per currency, with the change against the period before. While the period is still running, the change compares the same number of elapsed days. |
+| **Credit value burned** | The credits the period's calls burned, each valued at its credit type's cost basis. Its info tooltip lists each credit type burned, with the quantity and its price. The figure shows as a warning when a burned credit type has no cost basis. |
+| **Margin** | Credit value burned less inference cost, as an amount and as a percentage of the credit value. A negative margin is red. It is shown only where cost and credit value are in the same currency. |
+| **Unpriced events** | Calls that matched no price. When there are any, the real cost is higher than **Inference cost** and the real margin is lower than **Margin**. |
+| **Model calls** | Inference events in the period. |
+
+Under the figures, **Cost per day** charts cost for each day of the period, with today marked, one chart per currency. When the period's burns have a value in that currency, the chart adds a **Credit value burned** line, and the band between the two lines is the margin. Hover a day to see its cost, credit value, margin and model calls.
+
+When the shown period has no calls, the section says so. When it has calls but none matched a price, it reads **No priced calls**, and adding a [rate sheet price](#price-models-at-your-own-rates) or sending `cost` on the events fills it in.
 
 ## Check that it works
 
