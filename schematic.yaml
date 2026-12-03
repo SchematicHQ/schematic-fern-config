@@ -6591,6 +6591,15 @@ components:
           maxItems: 1000
         scheduled_downgrade:
           $ref: '#/components/schemas/ScheduledDowngradeResponseData'
+        subscription_conflicts:
+          type: array
+          description: >-
+            What the company's subscriptions disagree on, such as two base
+            plans. Absent when they agree.
+          items:
+            $ref: '#/components/schemas/SubscriptionConflictResponseData'
+          nullable: true
+          maxItems: 100
         traits:
           type: object
           description: A map of trait names to trait values
@@ -22267,6 +22276,33 @@ components:
         - cancel
         - remove
         - replace
+    SubscriptionConflictResponseData:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: >-
+            multiple_base_plans: more than one subscription bills a base plan,
+            and only the winner applies. currency_mismatch: the subscriptions
+            bill in more than one currency.
+        message:
+          type: string
+        plan_ids:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        subscription_ids:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+      required:
+        - kind
+        - message
+        - plan_ids
+        - subscription_ids
+      title: SubscriptionConflictResponseData
     SubscriptionStatus:
       type: string
       enum:
