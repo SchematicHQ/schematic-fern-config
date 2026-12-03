@@ -6394,6 +6394,94 @@ components:
         - settled
         - source
       title: CompanyCreditBalanceResponseData
+    CompanyCreditOverdraftResponseData:
+      type: object
+      properties:
+        admin_limit:
+          type: number
+          description: >-
+            The cap an admin set for this company, in credits; null when none is
+            set. It only ever lowers the limit in force.
+          format: double
+          nullable: true
+        can_change_limit:
+          type: boolean
+          description: >-
+            Whether the company's plan lets it set its own overdraft limit for
+            this credit.
+        company_limit:
+          type: number
+          description: >-
+            The limit the company set itself, in credits; null when it has not
+            set one. Ignored while the plan doesn't let it choose, and capped by
+            max_limit.
+          format: double
+          nullable: true
+        credit_id:
+          type: string
+        currency:
+          allOf:
+            - $ref: '#/components/schemas/Currency'
+          description: The currency postpaid_rate_per_unit is in.
+          nullable: true
+        debt:
+          type: number
+          description: How far the balance is below zero, in credits.
+          format: double
+        limit_source:
+          allOf:
+            - $ref: '#/components/schemas/CreditOverdraftLimitSource'
+          description: >-
+            Who set overdraft_limit: the plan's default, the company, or an
+            admin's cap.
+        max_limit:
+          type: number
+          description: >-
+            The highest overdraft limit the company may set, in credits: the
+            plan's maximum, or the admin limit when lower; null when neither is
+            set.
+          format: double
+          nullable: true
+        overdraft_limit:
+          type: number
+          description: >-
+            How far the balance may go below zero, in credits; null for no
+            limit.
+          format: double
+          nullable: true
+        plan_default_limit:
+          type: number
+          description: >-
+            The plan's overdraft limit for a company that has not set its own,
+            in credits; null for no limit.
+          format: double
+          nullable: true
+        plan_max_limit:
+          type: number
+          description: >-
+            The highest limit the plan lets a company choose, in credits, before
+            any admin limit; null when the plan sets no maximum.
+          format: double
+          nullable: true
+        postpaid_rate_per_unit:
+          type: integer
+          description: >-
+            Amount charged per credit consumed past zero, in the currency's
+            minor unit.
+          format: int64
+          nullable: true
+        postpaid_rate_per_unit_decimal:
+          type: string
+          description: >-
+            Decimal form of postpaid_rate_per_unit, for rates finer than one
+            minor unit.
+          nullable: true
+      required:
+        - can_change_limit
+        - credit_id
+        - debt
+        - limit_source
+      title: CompanyCreditOverdraftResponseData
     CompanyDetailResponseData:
       type: object
       properties:
@@ -8586,7 +8674,10 @@ components:
           format: double
         grant_cap:
           type: number
-          description: The plan grant's cap on credits drawn past zero. Null for no cap.
+          description: >-
+            The most this credit may run past zero for the company: the plan
+            grant's limit, the company's own limit within the plan's maximum, or
+            a lower cap set for the company. Null for no limit.
           format: double
           nullable: true
         owed:
@@ -12127,6 +12218,12 @@ components:
         - model
         - provider
       title: CreditModelRate
+    CreditOverdraftLimitSource:
+      type: string
+      enum:
+        - admin
+        - company
+        - plan
     CreditReservationResponseData:
       type: object
       properties:
@@ -21656,6 +21753,31 @@ components:
         - key
         - value
       title: RulesengineWarningTier
+    SaveCompanyCreditOverdraftRequestBody:
+      type: object
+      properties:
+        company_id:
+          type: string
+          description: The company the limit applies to.
+        credit_id:
+          type: string
+          description: The credit the limit applies to.
+        overdraft_limit:
+          type: number
+          description: >-
+            The most the company's balance may go below zero, in credits. Caps
+            the plan's default and any limit the company sets itself; it never
+            raises them.
+          format: double
+          nullable: true
+          exclusiveMinimum: true
+          maximum: 9999999999
+          minimum: 0
+      required:
+        - company_id
+        - credit_id
+        - overdraft_limit
+      title: SaveCompanyCreditOverdraftRequestBody
     ScheduledCheckoutResponseData:
       type: object
       properties:
@@ -27038,6 +27160,128 @@ paths:
                   - data
                   - params
                 title: CountCreditBundlesResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /billing/credits/company-overdraft:
+    get:
+      operationId: listCompanyCreditOverdrafts
+      summary: List company credit overdrafts
+      tags:
+        - credits
+      parameters:
+        - name: company_id
+          in: query
+          description: The company whose overdraft limits to list.
+          required: true
+          schema:
+            type: string
+            description: The company whose overdraft limits to list.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CompanyCreditOverdraftResponseData'
+                    title: ListCompanyCreditOverdraftsResponseData
+                    maxItems: 250
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      company_id:
+                        type: string
+                        description: The company whose overdraft limits to list.
+                    title: ListCompanyCreditOverdraftsParams
+                required:
+                  - data
+                  - params
+                title: ListCompanyCreditOverdraftsResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      operationId: saveCompanyCreditOverdraft
+      summary: Save company credit overdraft
+      tags:
+        - credits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveCompanyCreditOverdraftRequestBody'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyCreditOverdraftResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: SaveCompanyCreditOverdraftParams
+                required:
+                  - data
+                  - params
+                title: SaveCompanyCreditOverdraftResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /billing/credits/company-overdraft/{company_id}/{credit_id}:
+    delete:
+      operationId: deleteCompanyCreditOverdraft
+      summary: Delete company credit overdraft
+      tags:
+        - credits
+      parameters:
+        - name: company_id
+          in: path
+          description: company_id
+          required: true
+          schema:
+            type: string
+        - name: credit_id
+          in: path
+          description: credit_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: No Content
+          content: {}
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
