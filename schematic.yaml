@@ -21958,6 +21958,18 @@ components:
           description: Define a discount and apply it.
           nullable: true
       title: SetDiscount
+    SetStripePaymentsOnlyRequestBody:
+      type: object
+      properties:
+        payments_only:
+          type: boolean
+          description: >-
+            True to have Stripe only collect payments on the invoices Schematic
+            issues. False to have Stripe bill as well.
+          nullable: true
+      required:
+        - payments_only
+      title: SetStripePaymentsOnlyRequestBody
     SkippedEntitlementErrorResponseData:
       type: object
       properties:
@@ -40457,6 +40469,46 @@ paths:
                   - data
                   - params
                 title: LoadSampleDataSetResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /integrations/stripe/payments-only:
+    post:
+      operationId: setStripePaymentsOnly
+      summary: Set stripe payments only
+      tags:
+        - integrationsapi
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetStripePaymentsOnlyRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IntegrationInstallResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: SetStripePaymentsOnlyParams
+                required:
+                  - data
+                  - params
+                title: SetStripePaymentsOnlyResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
