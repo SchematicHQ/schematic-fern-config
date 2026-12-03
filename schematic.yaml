@@ -7765,6 +7765,15 @@ components:
     CompanyUserUsageMetricsResponseData:
       type: object
       properties:
+        cost_currencies:
+          type: array
+          description: >-
+            Currencies the company's model calls were priced in within the
+            window, the one with the most calls first; empty when none were
+            priced
+          items:
+            $ref: '#/components/schemas/Currency'
+          maxItems: 1000
         end_time:
           type: string
           description: End of the usage window (exclusive)
@@ -7785,6 +7794,7 @@ components:
           description: Start of the usage window
           format: date-time
       required:
+        - cost_currencies
         - end_time
         - features
         - has_credits
@@ -7793,6 +7803,14 @@ components:
     CompanyUserUsageResponseData:
       type: object
       properties:
+        currency:
+          allOf:
+            - $ref: '#/components/schemas/Currency'
+          description: >-
+            The currency every value is in when metric is cost; null for the
+            other metrics, and when the company has no priced model calls in the
+            window
+          nullable: true
         end_time:
           type: string
           description: End of the usage window (exclusive)
@@ -7841,8 +7859,8 @@ components:
           type: string
           description: >-
             When the user last used the feature within the window; null for the
-            credits metric, which aggregates balances rather than timestamped
-            events
+            credits and cost metrics, which aggregate rather than read
+            timestamped events
           format: date-time
           nullable: true
         share:
@@ -25077,6 +25095,7 @@ components:
     UserUsageMetric:
       type: string
       enum:
+        - cost
         - credits
         - feature
     WarningTier:
@@ -46343,6 +46362,17 @@ paths:
           schema:
             type: string
             description: Company to break usage down for
+        - name: currency
+          in: query
+          description: >-
+            Currency to report cost in when metric is cost; defaults to the
+            currency most of the company's priced model calls are in
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Currency'
+            description: >-
+              Currency to report cost in when metric is cost; defaults to the
+              currency most of the company's priced model calls are in
         - name: end_time
           in: query
           description: End of the usage window (exclusive); defaults to now
@@ -46410,6 +46440,13 @@ paths:
                       company_id:
                         type: string
                         description: Company to break usage down for
+                      currency:
+                        allOf:
+                          - $ref: '#/components/schemas/Currency'
+                        description: >-
+                          Currency to report cost in when metric is cost;
+                          defaults to the currency most of the company's priced
+                          model calls are in
                       end_time:
                         type: string
                         description: End of the usage window (exclusive); defaults to now
@@ -46468,6 +46505,17 @@ paths:
           schema:
             type: string
             description: Company to break usage down for
+        - name: currency
+          in: query
+          description: >-
+            Currency to report cost in when metric is cost; defaults to the
+            currency most of the company's priced model calls are in
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Currency'
+            description: >-
+              Currency to report cost in when metric is cost; defaults to the
+              currency most of the company's priced model calls are in
         - name: end_time
           in: query
           description: End of the usage window (exclusive); defaults to now
@@ -46535,6 +46583,13 @@ paths:
                       company_id:
                         type: string
                         description: Company to break usage down for
+                      currency:
+                        allOf:
+                          - $ref: '#/components/schemas/Currency'
+                        description: >-
+                          Currency to report cost in when metric is cost;
+                          defaults to the currency most of the company's priced
+                          model calls are in
                       end_time:
                         type: string
                         description: End of the usage window (exclusive); defaults to now
