@@ -1,6 +1,6 @@
 ---
 title: Observability & support
-description: Trace events, flag evaluations, and the audit log in Schematic, export audit history to CSV, see where rule evaluation runs, and find the support channels.
+description: Trace events, flag evaluations, and the audit log in Schematic, see how far back your plan lets you read the audit log, export audit history to CSV, see where rule evaluation runs, and find the support channels.
 
 slug: production_readiness/observability
 ---
@@ -12,6 +12,8 @@ All events sent to Schematic are available in the Events tab to users. The lates
 
 The Audit Log under **Settings → Audit Log** records, for each environment, the actions users take within Schematic and the create, update, and delete requests made to the API. The request-type filter above the table narrows the list to **User**, **API**, or **Component** entries, or shows **All**.
 
+Use the **Start date** and **End date** pickers next to that filter to show a range of days. With no start date, the table and the audit log list in the API show the last 30 days.
+
 Embedded components authenticate with a temporary access token, so their entries are labeled **Component** in the Author column, followed by the API key that issued the token and the company the token was issued for, which links to that company's profile. In the API, these entries carry `company_id` and a `company` object with the company's `id` and `name`, and the audit log list accepts a `company_id` filter. API and dashboard requests whose response is a company also carry its `company_id`. Entries recorded before October 30, 2026 have no company.
 
 When your server names a user in `user_lookup` as it issues the token, as [Naming the user](/components/build-your-own/session#naming-the-user) describes, the Author column also shows that user after the company, linked to the user's profile. In the API, these entries carry `end_user_id` and an `end_user` object with the user's `id` and `name`, and the audit log list accepts an `end_user_id` filter. If the user has since been deleted, `end_user` is null and the dashboard shows the user's ID without a link.
@@ -22,9 +24,19 @@ Changes made through the [MCP server](/building-with-ai#model-context-protocol-m
 
 Each entry identifies the resource it acted on by `resource_type` and `resource_id_string`, which holds the Schematic ID, such as `feat_GwmRSakgUe3`. The integer `resource_id` field is deprecated and is always null.
 
+### Audit log retention
+
+Schematic keeps audit log entries for two years on every plan. How far back you can read them, in the dashboard, the API and exports, depends on your Schematic plan:
+
+| Plan | Audit log history you can read |
+| --- | --- |
+| Starter | 7 days |
+| Growth | 30 days |
+| Enterprise | 365 days |
+
 ### Exporting the audit log
 
-To keep audit history longer than Schematic retains it, export it to CSV through the API with a secret key and store the file yourself. An export runs in the background, and you retrieve it in three steps:
+To keep audit history longer than your account's [retention](#audit-log-retention) allows, export it to CSV through the API with a secret key and store the file yourself. An export runs in the background, and you retrieve it in three steps:
 
 1. Call [Create data export](/api-reference/data-exports/create-data-export) with `export_type` set to `audit-log` and `output_file_type` set to `csv` or `csv.gz`. The response returns the export's `id` with a `status` of `pending`.
 2. Call [Get data export](/api-reference/data-exports/get-data-export) until `status` is `success` or `failure`, or subscribe to the [`data_export.completed` and `data_export.failed` webhooks](/production_readiness/data-exports#webhooks-for-finished-exports) instead. A `failure` status means no file was produced, and you can create a new export to try again.
@@ -53,7 +65,7 @@ curl -OJ https://api.schematichq.com/data-exports/$DATA_EXPORT_ID/artifact \
 
 Schematic deletes the file three days after the export completes, so download it within that window. [List data exports](/api-reference/data-exports/list-data-exports) returns earlier exports, filtered by `export_type` and `status`.
 
-An export covers the environment the secret key belongs to. The `metadata` object takes the same filters as the audit log list, and omitting it exports every retained entry in the environment:
+An export covers the environment the secret key belongs to. The `metadata` object takes the same filters as the audit log list, and omitting it exports every entry in the environment that your account's retention allows:
 
 | Field | Effect |
 |---|---|
@@ -64,7 +76,7 @@ An export covers the environment the secret key belongs to. The `metadata` objec
 | `q` | Free-text search over entries, up to 512 characters |
 | `notification_email_recipient_email_addresses` | Up to 100 account member emails that receive a message when the export completes |
 
-A range that starts before the oldest retained entry returns only the entries still retained.
+A range that starts before your account's retention window returns only the entries inside it.
 
 The CSV has one row per entry, newest first, with these columns:
 
