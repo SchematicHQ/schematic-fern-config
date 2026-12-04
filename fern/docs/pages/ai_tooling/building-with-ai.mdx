@@ -17,6 +17,7 @@ Schematic hosts an MCP server at `https://api.schematichq.com/mcp`. Any MCP-comp
 - Manage company overrides
 - Create and update features and plans
 - Analyze usage patterns
+- Follow [skills](#skills) for onboarding, pricing setup, company imports, and SDK integration
 
 The server speaks streamable HTTP and supports MCP OAuth, which is what most clients need to know to connect.
 
@@ -263,6 +264,33 @@ that plan entitle, and do they have any overrides?
 ```
 
 The prompts that create or change something need a read and write connection. The same prompts also run unattended on a schedule, which [Automation recipes](/ai-automations) covers.
+
+## Skills
+
+The server carries skills: written workflows for the multi-step jobs its tools exist to do. A skill tells the assistant which tools to call in which order, what to ask you, and when to show you a proposal and wait for approval before it creates anything. Without the skill, the assistant still has every tool but works out the order and the questions on its own.
+
+| Skill | What it covers |
+|---|---|
+| `onboarding` | Reads your account's onboarding state, offers the next step, and records the choices you make along the way. |
+| `model-pricing` | Interviews you one question at a time and models your plans, features, and entitlements from a pricing page, a description, or a document. |
+| `import-companies` | Brings your companies into Schematic from Stripe, a CSV, an auth provider, your app, or generated sample data. |
+| `implement-sdk` | Writes the code that calls Schematic from your application, from picking the SDKs and handling keys to adding checks to an existing integration. |
+
+The server sends instructions to every client when it connects. They tell the assistant to fetch the matching skill before any setup or pricing work, and to fetch `onboarding` first while your account's onboarding is incomplete. Most assistants act on those instructions without a prompt. To load a skill yourself, name it:
+
+```
+Fetch the model-pricing skill from Schematic and follow it to model our pricing
+from https://example.com/pricing.
+```
+
+How the assistant reaches the skills depends on the client:
+
+| Client | How it loads skills |
+|---|---|
+| Supports the MCP skills extension (`io.modelcontextprotocol/skills`) | Lists the skills natively and reads each one as a resource at `skill://schematic/<name>/SKILL.md`. |
+| Any other MCP client | Calls `list_skills` for each skill's name and one-line description, then `get_skill` with a name to fetch the full instructions. |
+
+`list_skills` and `get_skill` are read tools, so they work on a read-only connection and with a read-only API key. A skill leaves out the sections that cover tools your account cannot call, so the copy your assistant receives describes only steps it can carry out.
 
 ## Troubleshooting
 
