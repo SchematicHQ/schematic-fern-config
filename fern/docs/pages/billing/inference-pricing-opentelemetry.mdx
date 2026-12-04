@@ -206,6 +206,64 @@ A span carries no cost, so Schematic prices each event it derives from your rate
 
 A span that carries `schematic.event` but is not a model call becomes a [track event](/feature-management/tracking-usage) for that event name, with a quantity from `schematic.quantity`, or 1 when it is unset. That lets you meter non-model work from your traces too, and it's why the processor above tags model-call spans only.
 
+## Shape a feature run as one trace
+
+A feature that calls a model several times, such as an agent that answers a support ticket, is one trace. Open a root span for the run, and make each model call and tool call a child of it.
+
+```
+answer ticket
+├── chat claude-sonnet-5-5
+├── execute_tool lookup_order
+└── chat claude-sonnet-5-5
+```
+
+![One feature run in a tracing tool: a root span with two model calls and a tool call under it](../../assets/images/billing/otel-feature-run-trace.png)
+
+Your own runs should draw the same way in the tracing tool you already use: one tree, with every model call under the feature that made it.
+
+### Bill each call or bill the run
+
+To bill each call, put `schematic.event` on the model-call spans, as `tagModelCalls` does, and leave it off the root. Each call burns credits at your token rates.
+
+To bill the run, put `schematic.event` on the root span only, with the event name of a feature you meter per run. The root becomes one track event. Each model call under it is stored and costed and burns no credits, so the company's [Cost section](/billing/inference-pricing#track-what-calls-cost-you) shows what the run's calls cost you.
+
+A run that carries `schematic.event` on the root and on its model calls produces a track event and a burn for each call, and bills both when both features have a price.
+
+### Set the company on every span
+
+Schematic resolves the company and user for each span from that span's own attributes, then from its resource. Set them on the root span and on each model-call span, or once on the resource when the process serves one company. A model-call span with neither is rejected for a missing company, even when its root span names one.
+
+This run bills per ticket. The root span carries the event name, and `withSchematic` passes the company and user to the model calls inside it:
+
+```typescript
+import { trace } from "@opentelemetry/api";
+
+const tracer = trace.getTracer("support-bot");
+const identity = { "schematic.company.id": companyId, "schematic.user.id": userId };
+
+const answer = await tracer.startActiveSpan(
+  "answer ticket",
+  { attributes: { ...identity, "schematic.event": "ticket-answered" } },
+  async (run) => {
+    try {
+      return await withSchematic(identity, () => answerTicket(ticket));
+    } finally {
+      run.end();
+    }
+  },
+);
+```
+
+### Keep the root in the export
+
+Export the root span and every span between it and the model calls.
+
+The Collector filter in [Send through an OpenTelemetry Collector](#send-through-an-opentelemetry-collector) forwards only model-call spans and spans tagged with `schematic.event`, so it drops a root span that has no event name. Add a condition for your root span's name to keep it.
+
+A service that continues a trace its caller started, from a `traceparent` header, exports spans whose parents live in the caller's telemetry. Open a span for the run in your own service, so the model calls it makes have a parent in what you send.
+
+A trace with missing parents still bills correctly, because Schematic derives each event from one span. Each event keeps its span's trace id, span id and parent span id, so the events from one run share a trace id only when the run is one trace.
+
 ## Reserve credits for a call
 
 To hold credits before a long or concurrent call runs, take a reservation as described in [Leases and reservations](/billing/credit-leases-and-reservations), then pass its id to `withSchematic` as `schematic.reservation_id` alongside the company and event name. The inference event the span becomes settles the reservation, and the unspent credits return to the balance. Set `schematic.lease_id` instead to commit the call against a lease.
