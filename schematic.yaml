@@ -6204,6 +6204,30 @@ components:
           nullable: true
         payment_gating:
           $ref: '#/components/schemas/PaymentGating'
+        payment_gating_default:
+          allOf:
+            - $ref: '#/components/schemas/PaymentGating'
+          description: >-
+            What payment_gating default resolves to for the company's plan,
+            whether or not the contract sets its own rule. Set only when reading
+            the contract on its own.
+          nullable: true
+        payment_gating_in_force:
+          allOf:
+            - $ref: '#/components/schemas/PaymentGating'
+          description: >-
+            What an unpaid invoice does to the company's access, with
+            payment_gating default resolved through the company's plan:
+            keep_serving on a custom plan, follow_stripe otherwise. Set only
+            when reading the contract on its own.
+          nullable: true
+        payment_gating_source:
+          allOf:
+            - $ref: '#/components/schemas/PaymentGatingSource'
+          description: >-
+            Whether payment_gating_in_force comes from the company's plan or is
+            set on the contract. Set only when reading the contract on its own.
+          nullable: true
         payment_method_id:
           type: string
           nullable: true
@@ -6223,6 +6247,14 @@ components:
           $ref: '#/components/schemas/BillingProviderType'
         purchase_order:
           type: string
+          nullable: true
+        stripe_unpaid:
+          allOf:
+            - $ref: '#/components/schemas/ContractStripeUnpaidResponseData'
+          description: >-
+            The company's Stripe subscription while it is unpaid: past due, or
+            unpaid or canceled while the contract kept the company's plan. Set
+            only when reading the company's default contract that Stripe bills.
           nullable: true
         updated_at:
           type: string
@@ -8750,6 +8782,27 @@ components:
         - credits
         - owed
       title: ContractPostpaidResponseData
+    ContractStripeUnpaidResponseData:
+      type: object
+      properties:
+        access_kept:
+          type: boolean
+          description: >-
+            Whether the contract keeps the company's plan while the invoice is
+            unpaid.
+        since:
+          type: string
+          description: >-
+            The due date of the oldest invoice still open on the subscription.
+            Null when Schematic has none synced.
+          format: date-time
+          nullable: true
+        subscription_status:
+          $ref: '#/components/schemas/SubscriptionStatus'
+      required:
+        - access_kept
+        - subscription_status
+      title: ContractStripeUnpaidResponseData
     CopyCustomPlanRequestBody:
       type: object
       properties:
@@ -9663,6 +9716,11 @@ components:
           nullable: true
         cancel_at_period_end:
           type: boolean
+        cancellation_reason:
+          type: string
+          description: Why the provider canceled the subscription, such as payment_failed.
+          nullable: true
+          maxLength: 255
         company_id:
           type: string
           nullable: true
@@ -17102,8 +17160,15 @@ components:
     PaymentGating:
       type: string
       enum:
+        - default
+        - follow_stripe
         - keep_serving
         - revoke_after
+    PaymentGatingSource:
+      type: string
+      enum:
+        - contract
+        - plan
     PaymentMethodBillingDetailsRequestBody:
       type: object
       properties:
@@ -20121,9 +20186,9 @@ components:
           description: >-
             With payment_gating revoke_after, how many days past due an invoice
             may go before the company loses the plan. 0 revokes at once. Only
-            applies when Schematic bills the company. Applies to the company's
-            contract and never creates a plan version. Omitted keeps the
-            contract's setting.
+            when Schematic bills the company. Applies to the company's contract
+            and never creates a plan version. Omitted keeps the contract's
+            setting.
           format: int64
           nullable: true
           maximum: 365
@@ -20135,11 +20200,13 @@ components:
             - $ref: '#/components/schemas/PaymentGating'
           description: >-
             What happens to the company's access when an invoice passes its due
-            date: keep_serving keeps the plan and marks the subscription past
-            due; revoke_after takes the plan away after gating_days. Only
-            applies when Schematic bills the company, to every invoice on its
-            contract, and never creates a plan version. Omitted keeps the
-            contract's setting, which is keep_serving unless changed.
+            date. keep_serving keeps the plan and marks the subscription past
+            due. revoke_after takes the plan away after gating_days, only when
+            Schematic bills the company. When Stripe bills it, follow_stripe
+            leaves access to the subscription's status, as on a standard plan,
+            and default follows the plan, which keeps serving on a custom plan.
+            Applies to every invoice on the company's contract and never creates
+            a plan version. Omitted keeps the contract's setting.
           nullable: true
         phone:
           type: string
@@ -33187,6 +33254,47 @@ paths:
                   - data
                   - params
                 title: ClearCompanyParentResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /companies/{company_id}/stripe-subscription/move-to-default-plan:
+    post:
+      operationId: moveStripeToDefaultPlan
+      summary: Move stripe to default plan
+      tags:
+        - billing
+      parameters:
+        - name: company_id
+          in: path
+          description: company_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BillingMovedToDefaultPlanResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: MoveStripeToDefaultPlanParams
+                required:
+                  - data
+                  - params
+                title: MoveStripeToDefaultPlanResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
