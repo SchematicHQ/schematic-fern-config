@@ -6562,6 +6562,15 @@ components:
           items:
             $ref: '#/components/schemas/CustomPlanBillingResponseData'
           maxItems: 1000
+        custom_plan_rules:
+          type: array
+          description: >-
+            Entitlement rules from the company's custom plan, evaluated
+            alongside the company's rules. Empty while an unpaid invoice has
+            revoked the company's access.
+          items:
+            $ref: '#/components/schemas/Rule'
+          maxItems: 1000
         default_payment_method:
           $ref: '#/components/schemas/PaymentMethodResponseData'
         entitlements:
@@ -6578,6 +6587,14 @@ components:
           type: string
         id:
           type: string
+        inherited_rules:
+          type: array
+          description: >-
+            Rules this company inherits from its parent company, evaluated
+            alongside the company's own rules. Empty when it has no parent.
+          items:
+            $ref: '#/components/schemas/Rule'
+          maxItems: 1000
         keys:
           type: array
           items:
@@ -6651,8 +6668,10 @@ components:
         - billing_subscriptions
         - children_count
         - custom_plan_billings
+        - custom_plan_rules
         - entitlements
         - entity_traits
+        - inherited_rules
         - keys
         - metrics
         - payment_methods
