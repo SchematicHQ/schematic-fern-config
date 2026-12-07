@@ -11403,6 +11403,8 @@ components:
         trial_payment_method_required:
           type: boolean
           nullable: true
+        upgrade_activation:
+          $ref: '#/components/schemas/UpgradeActivation'
       required:
         - add_on_ids
         - checkout_collect_address
@@ -18320,6 +18322,8 @@ components:
         trial_payment_method_required:
           type: boolean
           nullable: true
+        upgrade_activation:
+          $ref: '#/components/schemas/UpgradeActivation'
       required:
         - add_ons
         - id
@@ -18338,6 +18342,7 @@ components:
         - prevent_downgrades_when_over_limit
         - prevent_self_service_downgrade
         - proration_behavior
+        - upgrade_activation
         - sync_customer_billing_details
         - tax_collection_enabled
       title: PlanGroupDetailResponseData
@@ -18601,6 +18606,8 @@ components:
         trial_payment_method_required:
           type: boolean
           nullable: true
+        upgrade_activation:
+          $ref: '#/components/schemas/UpgradeActivation'
       required:
         - id
         - add_on_ids
@@ -18617,6 +18624,7 @@ components:
         - prevent_downgrades_when_over_limit
         - prevent_self_service_downgrade
         - proration_behavior
+        - upgrade_activation
         - sync_customer_billing_details
         - tax_collection_enabled
       title: PlanGroupResponseData
@@ -24058,6 +24066,8 @@ components:
         trial_payment_method_required:
           type: boolean
           nullable: true
+        upgrade_activation:
+          $ref: '#/components/schemas/UpgradeActivation'
       required:
         - add_on_ids
         - checkout_collect_address
@@ -24211,6 +24221,11 @@ components:
           maxLength: 2048
           minLength: 1
       title: UpdateWebhookRequestBody
+    UpgradeActivation:
+      type: string
+      enum:
+        - immediate
+        - on_payment
     UpsertBillingProductRequestBody:
       type: object
       properties:
