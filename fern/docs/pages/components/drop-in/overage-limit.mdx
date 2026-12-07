@@ -39,9 +39,9 @@ Without `creditId` the card shows the company's only credit with an overage limi
 
 ## The card
 
-The card names the credit and the price of one extra credit, such as "$0.02 per extra AI credit". Below that is the limit in force in credits, such as "5,000 AI credits" or "No limit", with what it would cost and who set it beside it: "About $100.00 · your plan's default". The source reads "your plan's default" while the company could set its own, "set by your plan" when the plan sets it or its maximum holds the company's limit down, "set by you", or "set by your provider" when a cap you set for the company in Schematic is in force. Amounts keep the credit's own name.
+The card names the credit and the price of one extra credit, such as "$0.02 per extra AI credit". Below that is the limit in force in credits, such as "5,000 AI credits" or "No limit", with what it would cost and who set it. The source reads "your plan's default" while the company could set its own, "set by your plan" when the plan sets it or its maximum holds the company's limit down, "set by you", or "set by your provider" when a cap you set for the company in Schematic is in force. Amounts keep the credit's own name.
 
-With nothing used past zero, the card explains what the limit does: extra usage is billed at the end of the period, up to the limit, and then usage pauses. Once usage passes zero, a meter fills toward the limit with what was used, its cost, and what is left: "1,240 extra AI credits used · $24.80" and "3,760 left". With no limit there is no meter, only what was used.
+With nothing used past zero, the card explains what the limit does: extra usage is billed at the end of the period, up to the limit, and then usage pauses. Once usage passes zero, a meter fills toward the limit with what was used, its cost, and what is left. With no limit there is no meter, only what was used.
 
 From `warnAt` percent of the limit, the meter and the count turn amber and the card says "You are close to your limit. Usage pauses at 5,000 extra AI credits." At the limit they turn red: "Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid." Once the plan's or provider's maximum leaves no room to raise it, or the company cannot change the limit, the sentence drops "raise the limit". When the balance has a reset date, a second line reads "Your plan's credits renew on Dec 13." Overage room comes back when the invoice for it is paid, not when the credits renew.
 
@@ -49,13 +49,13 @@ When the company cannot change the limit, the card says why and shows no actions
 
 ## Changing the limit
 
-"Change limit" opens an inline form with the limit in credits, what it would cost, and the most the company may set: "About $100.00. Your plan allows up to 20,000 AI credits." The button is the primary action once the limit is reached and can still be raised.
+"Change limit" opens an inline form with the limit in credits, what it would cost, and the most the company may set: "About $100.00. Your plan allows up to 20,000 AI credits."
 
-The form reads the number the way the locale writes it, the locale's own digits included, and refuses a separator where the locale doesn't put one, so "1.5" in German is refused rather than read as 15. Before sending, it refuses a value of zero or less, or one above the maximum (9,999,999,999 when there is none), rounding to ten decimal places as the API stores it. When the server refuses a save, the form shows the server's reason, marks the field invalid, and reloads the limits in case they changed while the form was open. The reason clears once the value changes. Any other failure reads "Your limit could not be saved."
+The form reads the number the way the locale writes it, the locale's own digits included, and refuses a separator where the locale doesn't put one, so "1.5" in German is refused rather than read as 15. Before sending, it refuses a value of zero or less, or one above the maximum (9,999,999,999 when there is none), rounding to ten decimal places as the API stores it. When the server refuses a save, the form shows the server's reason and reloads the limits in case they changed while the form was open. Any other failure reads "Your limit could not be saved."
 
-"Use plan default" in the form and "Reset to plan default" on the card show only when the company has set a limit of its own. They read "Use your provider's limit" and "Reset to your provider's limit" when a reset would land on the provider's cap, and "Remove limit" when it would leave no limit at all. With `showUsage`, no usage, and no reset to offer, the actions row reads "No extra usage yet" in the reset's place.
+"Use plan default" in the form and "Reset to plan default" on the card show only when the company has set a limit of its own. They read "Use your provider's limit" and "Reset to your provider's limit" when a reset would land on the provider's cap, and "Remove limit" when it would leave no limit at all.
 
-After a save, a reset, or Cancel, focus returns to "Change limit" when it would otherwise fall to the page. Switching `creditId` or `locale` closes an open form.
+Switching `creditId` or `locale` closes an open form.
 
 ## Errors
 
