@@ -152,6 +152,7 @@ One balance per credit, read from `GET /company/credits`. An empty list is a loa
 | `autoTopup` | `enabled`, `selfService`, `amount`, and `thresholdCredits`. |
 | `composition` | How a per-license plan grant adds up per period: `licenseId`, `licenseName` with `licenseSingularName` and `licensePluralName`, `licenseQuantity`, `perLicenseAmount`, `fixedQuantity`, `total`, `period`, and `renewsAt`. |
 | `grants` | Live grants, newest first, each with `id`, `grantReason`, `quantity`, `quantityUsed`, `quantityRemaining`, `createdAt`, `validFrom`, `renewalPeriod`, `resetsAt` or `expiresAt`, and the plan or bundle behind it. |
+| `overdraft` | Set only for a credit the plan bills in arrears: its overage limit, as [`useOverageLimit`](#useoveragelimit) describes. |
 
 A credit the plan draws on that the company holds none of is listed with a zero balance and no grants. Expired and zeroed-out grants leave the list on the server.
 
@@ -186,6 +187,37 @@ The server folds the ledger before it arrives. A draw written against several gr
 | `credit` | The credit, with `id`, `name`, and its singular and plural names where they are configured. |
 | `feature`, `user` | The feature a draw was for and the user it is attributed to, where there is one. |
 | `bundle` | The bundle a purchase or auto top-up came from, where there is one. |
+
+## useOverageLimit
+
+```ts
+function useOverageLimit(options?: { creditId?: string }): ResourceHandle<OverageCredit | null> & {
+  ambiguous: boolean;
+  canWrite: boolean;
+  save: (update: { overdraftLimit: number }) => Promise<void>;
+  reset: () => Promise<void>;
+  isMutating: boolean;
+  mutationError: Error | undefined;
+};
+
+type OverageCredit = { balance: CreditBalanceEntry; overdraft: CreditOverdraft };
+```
+
+One credit's overage limit, picked from [`useCreditBalances`](#usecreditbalances): how far past zero a credit the plan bills in arrears may go before usage pauses. `creditId` names the credit; without it the hook takes the company's only credit with an `overdraft`. `data` is `null` once the balances load when there is no such credit, or when several have one and no `creditId` picked one, which `ambiguous` reports. `pickOverageCredit(balances, creditId?)` is the same rule as a pure function. `error`, `isPending`, and `refetch` are the balances'.
+
+Limits and `debt` are in credits:
+
+| Field | Meaning |
+| --- | --- |
+| `overdraftLimit` | The limit in force; `null` is no limit. |
+| `limitSource` | Who set it: `plan`, `company`, or `admin` for a cap you set for the company. A company limit the plan's maximum holds down counts as `plan`. |
+| `planDefaultLimit`, `companyLimit`, `adminLimit` | The plan's default, the company's own limit, and your cap, each `null` when unset. A cap only ever lowers the limit. |
+| `maxLimit`, `planMaxLimit` | The most the company may set: the plan's maximum, or your cap when it is lower. `planMaxLimit` is the plan's alone. `null` is no maximum. |
+| `canChangeLimit` | Whether the company may set its own limit. `false` when the plan sets it, or company-set limits are not enabled for the account. |
+| `debt` | How far the balance is below zero. |
+| `postpaidRatePerUnit`, `postpaidRatePerUnitDecimal`, `currency` | The price of one extra credit in the currency's minor unit, with the decimal form for rates finer than one. |
+
+`save({ overdraftLimit })` sets the company's own limit, through `PUT /company/credits/:credit_id/overdraft`, and `reset()` clears it with `DELETE` on the same route, leaving the plan's default or your cap, whichever is lower. The balances reload once either lands. Both reject with the failure and record it on `mutationError`. The server refuses a limit of zero or less, one above `maxLimit` or 9,999,999,999, and a write the plan doesn't allow, each with a reason in the body. While company-set limits are not enabled for the account, both routes answer 404. `canWrite` is false when the source has no overage writes, such as a provider given only `initialData`; whether the plan allows a change is `canChangeLimit`.
 
 ## useUpcomingInvoice
 
@@ -495,7 +527,7 @@ import { BillingDataProvider } from "@schematichq/schematic-react";
 </BillingDataProvider>;
 ```
 
-`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, and `unsubscribe` receive the calls `usePaymentMethods`, `useSetupIntent`, and `useUnsubscribe` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
+`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, `unsubscribe`, `updateCreditOverdraft`, and `resetCreditOverdraft` receive the calls `usePaymentMethods`, `useSetupIntent`, `useUnsubscribe`, and `useOverageLimit` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
 
 ## Flags and entitlement checks
 
