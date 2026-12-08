@@ -233,7 +233,7 @@ type UsageHistoryPeriod = "billing" | "30d" | "7d";
 
 One credit's balance by day, read from `GET /company/credits/:credit_id/history`, or one event-based feature's usage by day, read from `GET /company/usage/:feature_id/history`. `period` is `billing` when omitted, and `30d` and `7d` are the last 30 or 7 days, today included. Each credit or feature and period is one resource, read once and shared by every component that asks for it. Days are UTC days, oldest first, through today.
 
-A credit's `billing` window opens at its earliest live grant, not counting the grant that books a postpaid credit's overage, and runs to now. A feature's is its current metric period, so `endTime` is when the period resets and can be in the future. Every window reaches back a year at most. An unknown credit answers 404, and so does a feature the company has no event-based entitlement to.
+A credit's `billing` window opens at its earliest live grant, not counting the grants that book and settle a postpaid credit's overage, and runs to now. A credit running on overage alone opens when that overage last cleared. A feature's is its current metric period, so `endTime` is when the period resets and can be in the future. Every window reaches back a year at most. An unknown credit answers 404, and so does a feature the company has no event-based entitlement to.
 
 A credit's history:
 
@@ -250,7 +250,7 @@ A feature's history:
 
 | Field | Meaning |
 | --- | --- |
-| `days` | Each day's `usage`, and `periodToDate`, the metric period's running total, which restarts when a period does. |
+| `days` | Each day's `usage`, and `periodToDate`, the metric period's running total, which restarts when a period does. Today's is the usage counted toward the limit. |
 | `limit` | The company's allocation, or unset when it is unlimited. |
 | `featureId`, `startTime`, `endTime` | The feature and the window. |
 
