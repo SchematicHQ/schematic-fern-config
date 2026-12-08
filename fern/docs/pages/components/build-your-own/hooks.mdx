@@ -222,6 +222,38 @@ Limits and `debt` are in credits:
 
 `save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns billing in arrears on or off, both through `PUT /company/credits/:credit_id/overdraft`; send either field or both. `reset()` clears it with `DELETE` on the same route, leaving the plan's default or your cap, whichever is lower. The balances reload once either lands. Both reject with the failure and record it on `mutationError`. The server refuses a limit of zero or less, one above `maxLimit` or 9,999,999,999, a limit change where `canChangeLimit` is false, and turning billing in arrears off where `canDisablePostpaid` is false, each with a reason in the body. It always accepts turning billing in arrears back on. While company-set limits are not enabled for the account, both routes answer 404, except a save that only turns billing in arrears back on. `canWrite` is false when the source has no overage writes, such as a provider given only `initialData`; whether the plan allows a change is `canChangeLimit`.
 
+## useUsageHistory
+
+```ts
+function useUsageHistory(options: { credit: string; period?: UsageHistoryPeriod }): ResourceHandle<CreditUsageHistory>;
+function useUsageHistory(options: { feature: string; period?: UsageHistoryPeriod }): ResourceHandle<FeatureUsageHistory>;
+
+type UsageHistoryPeriod = "billing" | "30d" | "7d";
+```
+
+One credit's balance by day, read from `GET /company/credits/:credit_id/history`, or one event-based feature's usage by day, read from `GET /company/usage/:feature_id/history`. `period` is `billing` when omitted, and `30d` and `7d` are the last 30 or 7 days, today included. Each credit or feature and period is one resource, read once and shared by every component that asks for it. Days are UTC days, oldest first, through today.
+
+A credit's `billing` window opens at its earliest live grant, not counting the grant that books a postpaid credit's overage, and runs to now. A feature's is its current metric period, so `endTime` is when the period resets and can be in the future. Every window reaches back a year at most. An unknown credit answers 404, and so does a feature the company has no event-based entitlement to.
+
+A credit's history:
+
+| Field | Meaning |
+| --- | --- |
+| `days` | Each day's closing `balance`, what was `consumed`, and `byFeature`, the consumption by `featureId` with `featureName` and `amount`. |
+| `openingBalance` | The balance before the first day. |
+| `events` | The grants and zero-outs inside the window, each with `kind` (`grant` or `zero_out`), a signed `amount`, `eventAt`, and `grantReason` or `zeroedOutReason`. Transfers between grants are left out, as they leave the balance where it was. |
+| `resetsAt` | The earliest renewal among the credit's live grants that renew, or unset when none do. |
+| `external` | The credit's ledger lives with your billing provider, and `days` is empty. |
+| `creditId`, `startTime`, `endTime` | The credit and the window. |
+
+A feature's history:
+
+| Field | Meaning |
+| --- | --- |
+| `days` | Each day's `usage`, and `periodToDate`, the metric period's running total, which restarts when a period does. |
+| `limit` | The company's allocation, or unset when it is unlimited. |
+| `featureId`, `startTime`, `endTime` | The feature and the window. |
+
 ## useUpcomingInvoice
 
 ```ts
@@ -530,7 +562,7 @@ import { BillingDataProvider } from "@schematichq/schematic-react";
 </BillingDataProvider>;
 ```
 
-`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, `unsubscribe`, `updateCreditOverdraft`, and `resetCreditOverdraft` receive the calls `usePaymentMethods`, `useSetupIntent`, `useUnsubscribe`, and `useOverageLimit` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
+`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. So do the usage histories, `creditUsageHistory` and `featureUsageHistory`, keyed the same way, each taking one history for every period or one per period (`billing`, `30d`, `7d`); a credit, feature, or period left out reports as pending. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, `unsubscribe`, `updateCreditOverdraft`, and `resetCreditOverdraft` receive the calls `usePaymentMethods`, `useSetupIntent`, `useUnsubscribe`, and `useOverageLimit` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
 
 ## Flags and entitlement checks
 
