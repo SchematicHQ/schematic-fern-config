@@ -25664,6 +25664,18 @@ components:
             - $ref: '#/components/schemas/BillingCreditGrantZeroedOutReason'
           nullable: true
       title: ZeroOutGrantRequestBody
+    ZuoraCalloutHealth:
+      type: object
+      properties:
+        last_received_at:
+          type: string
+          format: date-time
+          nullable: true
+        stale:
+          type: boolean
+      required:
+        - stale
+      title: ZuoraCalloutHealth
     ZuoraCalloutSigningSecret:
       type: object
       properties:
@@ -25675,6 +25687,8 @@ components:
     ZuoraConnectionHealth:
       type: object
       properties:
+        callouts:
+          $ref: '#/components/schemas/ZuoraCalloutHealth'
         checked_at:
           type: string
           format: date-time
@@ -25684,6 +25698,7 @@ components:
           type: string
           nullable: true
       required:
+        - callouts
         - checked_at
         - healthy
       title: ZuoraConnectionHealth
