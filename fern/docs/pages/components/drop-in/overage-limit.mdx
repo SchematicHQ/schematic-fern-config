@@ -203,25 +203,48 @@ While loading, the root carries `data-state="pending"` and `aria-busy="true"`, w
 
 ## Build it yourself
 
-[`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit) picks one credit's overage limit from the credit balances, with `save` and `reset` to change it. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns it into display parts keyed for copy, and `validateOverageLimit` reads a typed limit the way the card's form does.
+[`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit) picks one credit's overage limit from the credit balances, with `save` and `reset` to change it. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns it into display parts keyed for copy, `overageLimitInputText` formats the limit in force for the field, and `validateOverageLimit` reads a typed limit the way the card's form does. The API refuses a limit it won't take with a 400 whose message is its reason, so show that message and re-read the limits, which may have changed since the form opened.
 
 ```tsx
 import {
   deriveOverageLimit,
+  httpStatus,
+  overageLimitInputText,
   useOverageLimit,
   validateOverageLimit,
 } from "@schematichq/schematic-components/elements";
 import { useState } from "react";
 
+const locale = "en-US";
+
 function Cap() {
-  const { data, error, isMutating, save } = useOverageLimit({ creditId: "bcr_ai" });
-  const [text, setText] = useState("");
+  const { data, error, isMutating, refetch, save } = useOverageLimit({ creditId: "bcr_ai" });
+  const [text, setText] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   if (error !== undefined && data === undefined) return <p>Couldn't load your limit.</p>;
   if (data === undefined) return <Skeleton />;
   if (data === null) return null;
 
-  const view = deriveOverageLimit(data, { locale: "en-US" });
-  const input = validateOverageLimit(text, data.overdraft, "en-US");
+  const view = deriveOverageLimit(data, { locale });
+  const value = text ?? overageLimitInputText(data.overdraft, locale);
+  const input = validateOverageLimit(value, data.overdraft, locale);
+
+  const submit = async () => {
+    if (input.value === undefined) return;
+    try {
+      await save({ overdraftLimit: input.value });
+      setText(null);
+      setProblem(null);
+    } catch (cause) {
+      if (cause instanceof Error && httpStatus(cause) === 400) {
+        refetch();
+        setProblem(cause.message);
+      } else {
+        setProblem("Your limit could not be saved.");
+      }
+    }
+  };
+
   return (
     <section>
       <p>
@@ -233,11 +256,12 @@ function Cap() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (input.value !== undefined) void save({ overdraftLimit: input.value });
+            void submit();
           }}
         >
-          <input value={text} onChange={(event) => setText(event.target.value)} />
+          <input value={value} onChange={(event) => setText(event.target.value)} />
           <button disabled={isMutating || input.error !== undefined}>Save</button>
+          {problem && <p role="alert">{problem}</p>}
         </form>
       )}
     </section>
