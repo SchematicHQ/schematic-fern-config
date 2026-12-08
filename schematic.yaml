@@ -7393,6 +7393,15 @@ components:
           $ref: '#/components/schemas/BillingLinkedResourceResponseData'
         billing_product:
           $ref: '#/components/schemas/BillingProductDetailResponseData'
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan in this environment: the provider chosen for it
+            here, or else the provider of its prices. Null when the plan has
+            neither in this environment, so its first prices go to the
+            environment's default provider.
+          nullable: true
         billing_strategy:
           $ref: '#/components/schemas/BillingStrategy'
         catalogs:
@@ -10156,6 +10165,14 @@ components:
     CreateCustomPlanBundlePlanRequestBody:
       type: object
       properties:
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan: stripe or schematic. Schematic needs Schematic
+            Billing on, and Stripe needs a Stripe connection that bills. Omit it
+            to bill through the environment's default provider.
+          nullable: true
         company_id:
           type: string
         description:
@@ -10209,6 +10226,14 @@ components:
     CreateCustomPlanRequestBody:
       type: object
       properties:
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan: stripe or schematic. Schematic needs Schematic
+            Billing on, and Stripe needs a Stripe connection that bills. Omit it
+            to bill through the environment's default provider.
+          nullable: true
         company_id:
           type: string
         copied_from_plan_id:
@@ -11450,6 +11475,15 @@ components:
     CreatePlanRequestBody:
       type: object
       properties:
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan in this environment: stripe or schematic.
+            Schematic needs Schematic Billing on, and Stripe needs a Stripe
+            connection that bills. Omit it to bill through the environment's
+            default provider.
+          nullable: true
         description:
           type: string
           maxLength: 1024
@@ -17947,6 +17981,15 @@ components:
           $ref: '#/components/schemas/BillingLinkedResourceResponseData'
         billing_product:
           $ref: '#/components/schemas/BillingProductDetailResponseData'
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan in this environment: the provider chosen for it
+            here, or else the provider of its prices. Null when the plan has
+            neither in this environment, so its first prices go to the
+            environment's default provider.
+          nullable: true
         billing_strategy:
           $ref: '#/components/schemas/BillingStrategy'
         catalogs:
@@ -18395,6 +18438,15 @@ components:
           $ref: '#/components/schemas/BillingLinkedResourceResponseData'
         billing_product:
           $ref: '#/components/schemas/BillingProductDetailResponseData'
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan in this environment: the provider chosen for it
+            here, or else the provider of its prices. Null when the plan has
+            neither in this environment, so its first prices go to the
+            environment's default provider.
+          nullable: true
         billing_strategy:
           $ref: '#/components/schemas/BillingStrategy'
         catalogs:
@@ -19331,6 +19383,15 @@ components:
           $ref: '#/components/schemas/BillingLinkedResourceResponseData'
         billing_product:
           $ref: '#/components/schemas/BillingProductDetailResponseData'
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills the plan in this environment: the provider chosen for it
+            here, or else the provider of its prices. Null when the plan has
+            neither in this environment, so its first prices go to the
+            environment's default provider.
+          nullable: true
         billing_strategy:
           $ref: '#/components/schemas/BillingStrategy'
         catalogs:
