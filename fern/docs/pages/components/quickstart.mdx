@@ -85,6 +85,29 @@ resp, err := client.Accesstokens.IssueTemporaryAccessToken(ctx, &schematicgo.Iss
 // resp.Data.Token and resp.Data.ExpiredAt go back to the browser as token and expiresAt.
 ```
   </Tab>
+  <Tab title="Java">
+```java
+import com.schematic.api.Schematic;
+import com.schematic.api.resources.accesstokens.requests.IssueTemporaryAccessTokenRequestBody;
+import com.schematic.api.resources.accesstokens.types.IssueTemporaryAccessTokenResponse;
+import java.util.Map;
+
+Schematic schematic = Schematic.builder()
+    .apiKey(System.getenv("SCHEMATIC_SECRET_KEY"))
+    .build();
+
+public Map<String, String> accessToken(String companyId) {
+    IssueTemporaryAccessTokenResponse response = schematic.accesstokens().issueTemporaryAccessToken(
+        IssueTemporaryAccessTokenRequestBody.builder()
+            .resourceType("company")
+            .lookup(Map.of("id", companyId))
+            .build());
+    return Map.of(
+        "token", response.getData().getToken(),
+        "expiresAt", response.getData().getExpiredAt().toString());
+}
+```
+  </Tab>
   <Tab title="cURL">
 ```bash
 curl -X POST https://api.schematichq.com/temporary-access-tokens \
@@ -96,7 +119,7 @@ curl -X POST https://api.schematichq.com/temporary-access-tokens \
   </Tab>
 </Tabs>
 
-To see in the audit log which of the company's users made each change, also pass the signed-in user in `user_lookup` (`userLookup` in Node.js). [Naming the user](/components/build-your-own/session#naming-the-user) covers the requirements.
+To see in the audit log which of the company's users made each change, also pass the signed-in user in `user_lookup` (`userLookup` in Node.js and Java). [Naming the user](/components/build-your-own/session#naming-the-user) covers the requirements.
 
 ### 3. Wrap your app in the provider
 
