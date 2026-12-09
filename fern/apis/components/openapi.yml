@@ -2944,6 +2944,8 @@ components:
           type: string
           format: date-time
           nullable: true
+        payment_failure:
+          $ref: '#/components/schemas/PaymentFailureResponseData'
         payment_required:
           type: boolean
         period_end:
@@ -7607,6 +7609,19 @@ components:
         - always_invoice
         - create_prorations
         - none
+    PaymentFailureResponseData:
+      type: object
+      properties:
+        invoice_url:
+          type: string
+          description: Where the open invoice can be paid.
+          nullable: true
+        message:
+          type: string
+          description: Why the charge did not go through, in the billing provider's words.
+      required:
+        - message
+      title: PaymentFailureResponseData
     PaymentGating:
       type: string
       enum:
