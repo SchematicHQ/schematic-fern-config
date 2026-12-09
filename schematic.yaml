@@ -3315,6 +3315,11 @@ components:
     BillingSettingsResponseData:
       type: object
       properties:
+        business_details:
+          allOf:
+            - $ref: '#/components/schemas/BusinessDetailsResponseData'
+          description: Who the invoices Schematic issues come from. Null until set.
+          nullable: true
         default_collector:
           $ref: '#/components/schemas/Collector'
         default_provider_type:
@@ -3326,6 +3331,12 @@ components:
           description: >-
             Where a payer's reply to an invoice email goes. Null until set, and
             Schematic sends no invoice email while it is null.
+          nullable: true
+        payment_instructions:
+          type: string
+          description: >-
+            Printed under the total of each invoice Schematic issues. Null until
+            set.
           nullable: true
         schematic_billing_enabled:
           type: boolean
@@ -3901,6 +3912,59 @@ components:
           type: string
           nullable: true
       title: BindCatalogRequestBody
+    BusinessDetailsRequestBody:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/CustomerBillingAddress'
+        email:
+          type: string
+          nullable: true
+          maxLength: 255
+        legal_name:
+          type: string
+          description: >-
+            The seller's name on each invoice. Left blank, invoices name the
+            seller by the Schematic account name.
+          nullable: true
+          maxLength: 255
+        phone:
+          type: string
+          nullable: true
+          maxLength: 255
+        tax_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxIDInput'
+          maxItems: 10
+      required:
+        - tax_ids
+      title: BusinessDetailsRequestBody
+    BusinessDetailsResponseData:
+      type: object
+      properties:
+        address:
+          $ref: '#/components/schemas/BillingInvoiceAddressResponseData'
+        email:
+          type: string
+          nullable: true
+        legal_name:
+          type: string
+          description: >-
+            The seller's name on each invoice. Null to name the seller by the
+            Schematic account name.
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        tax_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingInvoiceTaxIDResponseData'
+          maxItems: 1000
+      required:
+        - tax_ids
+      title: BusinessDetailsResponseData
     CancelSubscriptionRequest:
       type: object
       properties:
@@ -5986,6 +6050,9 @@ components:
         email:
           type: string
           nullable: true
+        legal_name:
+          type: string
+          nullable: true
         phone:
           type: string
           nullable: true
@@ -6012,6 +6079,9 @@ components:
             $ref: '#/components/schemas/CheckoutFieldWithValue'
           maxItems: 1000
         email:
+          type: string
+          nullable: true
+        legal_name:
           type: string
           nullable: true
         phone:
@@ -16539,6 +16609,20 @@ components:
             {"id": "your-company-id"}.
         resource_type:
           $ref: '#/components/schemas/TemporaryAccessTokenResourceType'
+        scopes:
+          additionalProperties:
+            additionalProperties:
+              type: string
+            type: object
+            maxProperties: 256
+          type: object
+          description: >-
+            Optional scopes that limit what the token can reach, keyed by scope
+            type. Each value identifies the resource, such as {"catalog": {"id":
+            "catalog_abc"}}. A catalog scope limits the token to reading and
+            checking out from that catalog. Without scopes, the token can use
+            every catalog.
+          maxProperties: 10
         user_lookup:
           additionalProperties:
             type: string
@@ -16575,6 +16659,15 @@ components:
           $ref: '#/components/schemas/TemporaryAccessTokenIssuerType'
         resource_type:
           $ref: '#/components/schemas/TemporaryAccessTokenResourceType'
+        scopes:
+          additionalProperties:
+            additionalProperties:
+              type: string
+            type: object
+          type: object
+          description: >-
+            The scopes that limit what the token can reach, as named in the
+            request's scopes.
         token:
           type: string
         updated_at:
@@ -16591,6 +16684,7 @@ components:
         - environment_id
         - resource_type
         - issuer_type
+        - scopes
         - expired_at
         - created_at
         - updated_at
@@ -22619,6 +22713,15 @@ components:
           $ref: '#/components/schemas/TemporaryAccessTokenIssuerType'
         resource_type:
           $ref: '#/components/schemas/TemporaryAccessTokenResourceType'
+        scopes:
+          additionalProperties:
+            additionalProperties:
+              type: string
+            type: object
+          type: object
+          description: >-
+            The scopes that limit what the token can reach, as named in the
+            request's scopes.
         updated_at:
           type: string
           format: date-time
@@ -22633,6 +22736,7 @@ components:
         - environment_id
         - resource_type
         - issuer_type
+        - scopes
         - expired_at
         - created_at
         - updated_at
@@ -23204,6 +23308,15 @@ components:
     UpdateBillingSettingsRequestBody:
       type: object
       properties:
+        business_details:
+          allOf:
+            - $ref: '#/components/schemas/BusinessDetailsRequestBody'
+          description: >-
+            Who the invoices Schematic issues come from, printed on each one.
+            They replace the details held, and a field left blank clears it.
+            Left out, they stay as they are. An issued invoice keeps the details
+            it was issued with.
+          nullable: true
         default_collector:
           allOf:
             - $ref: '#/components/schemas/Collector'
@@ -23224,6 +23337,13 @@ components:
             invoice email until it is set. Send null to clear it.
           nullable: true
           maxLength: 255
+        payment_instructions:
+          type: string
+          description: >-
+            Free text printed under the total of each invoice Schematic issues,
+            such as bank details. Send null to clear it.
+          nullable: true
+          maxLength: 1024
         schematic_billing_enabled:
           type: boolean
           description: >-
@@ -23312,6 +23432,13 @@ components:
           $ref: '#/components/schemas/CustomerBillingAddress'
         email:
           type: string
+          nullable: true
+          maxLength: 255
+        legal_name:
+          type: string
+          description: >-
+            The legal entity a Schematic invoice is addressed to, in place of
+            the company name. A blank one clears it. Stripe does not receive it.
           nullable: true
           maxLength: 255
         phone:
