@@ -4066,6 +4066,14 @@ components:
           maxItems: 1000
         name:
           type: string
+        next_term_failure:
+          allOf:
+            - $ref: '#/components/schemas/NextTermFailureResponseData'
+          description: >-
+            A custom plan's next term that couldn't be set up in Stripe: still
+            unattached within a day of its start, or past its start without it.
+            Null otherwise.
+          nullable: true
         parent:
           allOf:
             - $ref: '#/components/schemas/CompanyParentResponseData'
@@ -6381,6 +6389,13 @@ components:
       properties:
         activation_strategy:
           $ref: '#/components/schemas/CustomPlanActivationStrategy'
+        awaiting_start:
+          type: boolean
+          description: >-
+            True while a first publish waits for its billing_start_date. No
+            subscription exists yet, the company stays on its current plan, and
+            the subscription starts on that date. Cancel it with the cancel
+            endpoint.
         billing_cycle_anchor:
           type: string
           description: >-
@@ -6400,7 +6415,8 @@ components:
           description: >-
             The date the contract term starts, when the operator pinned one. A
             past date was backdated onto the subscription so the first period
-            runs from the contract date rather than from finalization.
+            runs from the contract date rather than from finalization. While
+            awaiting_start is true, the date the subscription will start.
           format: date-time
           nullable: true
         checkout_id:
@@ -6409,8 +6425,18 @@ components:
             The checkout this billing record was created from, when it was
             created from one.
           nullable: true
+        collection_method:
+          allOf:
+            - $ref: '#/components/schemas/BillingCollectionMethod'
+          description: >-
+            How the invoices this record covers are collected: sent to the
+            customer, or charged to the payment method on file.
         company_id:
           type: string
+        coupon_external_id:
+          type: string
+          description: The Stripe coupon this record applies, when it has one.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -6480,6 +6506,8 @@ components:
           format: date-time
       required:
         - activation_strategy
+        - awaiting_start
+        - collection_method
         - company_id
         - created_at
         - days_until_due
@@ -7609,6 +7637,42 @@ components:
         - always_invoice
         - create_prorations
         - none
+    NextTermFailureResponseData:
+      type: object
+      properties:
+        error_message:
+          type: string
+          description: What Stripe said when the next term was last tried, if it was.
+          nullable: true
+        migration_id:
+          type: string
+          description: >-
+            The next term's migration. Retry with its retry-next-term endpoint
+            before the start, cancel it with its cancel endpoint, and after the
+            start reopen its version as a draft with its reopen-next-term
+            endpoint.
+        plan_id:
+          type: string
+          description: >-
+            The custom plan the next term belongs to. The company may have left
+            it if the current term ended.
+        started:
+          type: boolean
+          description: >-
+            True once the start has passed. The subscription renewed or ended on
+            the current term, and the next term can't be retried.
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        to_plan_version_id:
+          type: string
+      required:
+        - migration_id
+        - plan_id
+        - started
+        - to_plan_version_id
+      title: NextTermFailureResponseData
     PaymentFailureResponseData:
       type: object
       properties:
@@ -7705,6 +7769,14 @@ components:
             company then moves at the next opportunity.
           format: date-time
           nullable: true
+        ends_at:
+          type: string
+          description: >-
+            For a next term (term next_term) whose version doesn't renew, when
+            the term ends and the subscription is canceled. Null when it renews,
+            and for a change to the current term.
+          format: date-time
+          nullable: true
         migration_id:
           type: string
         proration_behavior:
@@ -7729,6 +7801,13 @@ components:
             is shared with plan version migrations, but only those two values
             appear here: this view lists deferred migrations only, so an
             immediate migration is never shown, even while it is pending.
+        term:
+          allOf:
+            - $ref: '#/components/schemas/PlanVersionTerm'
+          description: >-
+            Whether the move changes the company's current term (current_term)
+            or starts its next term as a new version of its custom plan
+            (next_term). A next term starts at effective_at.
         to_plan_id:
           type: string
         to_plan_name:
@@ -7742,6 +7821,7 @@ components:
       required:
         - migration_id
         - strategy
+        - term
         - to_plan_id
         - to_plan_name
         - to_plan_version_id
@@ -8513,6 +8593,12 @@ components:
     PlanVersionResponseData:
       type: object
       properties:
+        base_version_id:
+          type: string
+          description: >-
+            The version a draft was forked from. A draft forked from a scheduled
+            version edits a custom plan's next term.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -8540,6 +8626,11 @@ components:
           nullable: true
         renewal_policy:
           $ref: '#/components/schemas/RenewalPolicy'
+        starts_at:
+          type: string
+          description: When a scheduled version is published. Null for any other status.
+          format: date-time
+          nullable: true
         status:
           $ref: '#/components/schemas/PlanVersionStatus'
         updated_at:
@@ -8567,6 +8658,12 @@ components:
         - published
         - draft
         - archived
+        - scheduled
+    PlanVersionTerm:
+      type: string
+      enum:
+        - current_term
+        - next_term
     PreviewObject:
       type: object
       properties:

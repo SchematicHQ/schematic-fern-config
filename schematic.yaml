@@ -3965,6 +3965,9 @@ components:
       required:
         - tax_ids
       title: BusinessDetailsResponseData
+    CancelCustomPlanBillingRequestBody:
+      type: object
+      title: CancelCustomPlanBillingRequestBody
     CancelSubscriptionRequest:
       type: object
       properties:
@@ -6689,6 +6692,14 @@ components:
           maxItems: 1000
         name:
           type: string
+        next_term_failure:
+          allOf:
+            - $ref: '#/components/schemas/NextTermFailureResponseData'
+          description: >-
+            A custom plan's next term that couldn't be set up in Stripe: still
+            unattached within a day of its start, or past its start without it.
+            Null otherwise.
+          nullable: true
         parent:
           allOf:
             - $ref: '#/components/schemas/CompanyParentResponseData'
@@ -13101,6 +13112,13 @@ components:
       properties:
         activation_strategy:
           $ref: '#/components/schemas/CustomPlanActivationStrategy'
+        awaiting_start:
+          type: boolean
+          description: >-
+            True while a first publish waits for its billing_start_date. No
+            subscription exists yet, the company stays on its current plan, and
+            the subscription starts on that date. Cancel it with the cancel
+            endpoint.
         billing_cycle_anchor:
           type: string
           description: >-
@@ -13120,7 +13138,8 @@ components:
           description: >-
             The date the contract term starts, when the operator pinned one. A
             past date was backdated onto the subscription so the first period
-            runs from the contract date rather than from finalization.
+            runs from the contract date rather than from finalization. While
+            awaiting_start is true, the date the subscription will start.
           format: date-time
           nullable: true
         checkout_id:
@@ -13129,8 +13148,18 @@ components:
             The checkout this billing record was created from, when it was
             created from one.
           nullable: true
+        collection_method:
+          allOf:
+            - $ref: '#/components/schemas/BillingCollectionMethod'
+          description: >-
+            How the invoices this record covers are collected: sent to the
+            customer, or charged to the payment method on file.
         company_id:
           type: string
+        coupon_external_id:
+          type: string
+          description: The Stripe coupon this record applies, when it has one.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -13200,6 +13229,8 @@ components:
           format: date-time
       required:
         - activation_strategy
+        - awaiting_start
+        - collection_method
         - company_id
         - created_at
         - days_until_due
@@ -17135,6 +17166,42 @@ components:
         - subtotal
         - total
       title: NativePublishPreviewResponseData
+    NextTermFailureResponseData:
+      type: object
+      properties:
+        error_message:
+          type: string
+          description: What Stripe said when the next term was last tried, if it was.
+          nullable: true
+        migration_id:
+          type: string
+          description: >-
+            The next term's migration. Retry with its retry-next-term endpoint
+            before the start, cancel it with its cancel endpoint, and after the
+            start reopen its version as a draft with its reopen-next-term
+            endpoint.
+        plan_id:
+          type: string
+          description: >-
+            The custom plan the next term belongs to. The company may have left
+            it if the current term ended.
+        started:
+          type: boolean
+          description: >-
+            True once the start has passed. The subscription renewed or ended on
+            the current term, and the next term can't be retried.
+        starts_at:
+          type: string
+          format: date-time
+          nullable: true
+        to_plan_version_id:
+          type: string
+      required:
+        - migration_id
+        - plan_id
+        - started
+        - to_plan_version_id
+      title: NextTermFailureResponseData
     OTLPEnvironmentSettingsResponseData:
       type: object
       properties:
@@ -17488,6 +17555,14 @@ components:
             company then moves at the next opportunity.
           format: date-time
           nullable: true
+        ends_at:
+          type: string
+          description: >-
+            For a next term (term next_term) whose version doesn't renew, when
+            the term ends and the subscription is canceled. Null when it renews,
+            and for a change to the current term.
+          format: date-time
+          nullable: true
         migration_id:
           type: string
         proration_behavior:
@@ -17512,6 +17587,13 @@ components:
             is shared with plan version migrations, but only those two values
             appear here: this view lists deferred migrations only, so an
             immediate migration is never shown, even while it is pending.
+        term:
+          allOf:
+            - $ref: '#/components/schemas/PlanVersionTerm'
+          description: >-
+            Whether the move changes the company's current term (current_term)
+            or starts its next term as a new version of its custom plan
+            (next_term). A next term starts at effective_at.
         to_plan_id:
           type: string
         to_plan_name:
@@ -17525,6 +17607,7 @@ components:
       required:
         - migration_id
         - strategy
+        - term
         - to_plan_id
         - to_plan_name
         - to_plan_version_id
@@ -19356,6 +19439,12 @@ components:
           $ref: '#/components/schemas/PlanVersionMigrationStatus'
         strategy:
           $ref: '#/components/schemas/PlanVersionMigrationStrategy'
+        term:
+          allOf:
+            - $ref: '#/components/schemas/PlanVersionTerm'
+          description: >-
+            next_term when the migration starts a custom plan's next term as a
+            new version, current_term otherwise.
         total_companies:
           type: integer
           format: int64
@@ -19373,6 +19462,7 @@ components:
         - skipped_companies
         - status
         - strategy
+        - term
         - total_companies
         - updated_at
       title: PlanVersionMigrationResponseData
@@ -19409,6 +19499,12 @@ components:
     PlanVersionResponseData:
       type: object
       properties:
+        base_version_id:
+          type: string
+          description: >-
+            The version a draft was forked from. A draft forked from a scheduled
+            version edits a custom plan's next term.
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -19436,6 +19532,11 @@ components:
           nullable: true
         renewal_policy:
           $ref: '#/components/schemas/RenewalPolicy'
+        starts_at:
+          type: string
+          description: When a scheduled version is published. Null for any other status.
+          format: date-time
+          nullable: true
         status:
           $ref: '#/components/schemas/PlanVersionStatus'
         updated_at:
@@ -19478,6 +19579,12 @@ components:
         - published
         - draft
         - archived
+        - scheduled
+    PlanVersionTerm:
+      type: string
+      enum:
+        - current_term
+        - next_term
     PlanViewPublicResponseData:
       type: object
       properties:
@@ -20320,8 +20427,13 @@ components:
           description: >-
             The date the contract term starts. A past date backdates the
             subscription so the first invoice covers the term from this date to
-            the renewal date. Requires billing_cycle_anchor. Only honored on a
-            first publish that starts a subscription.
+            the renewal date, and requires billing_cycle_anchor. A future date,
+            at most a year away, holds the publish: the company stays on its
+            current plan, and the subscription starts on that date, renews one
+            billing period later and sends its first invoice then. A future date
+            takes no billing_cycle_anchor, prorate_first_period, trial or
+            charge_automatically, and needs a company with no subscription. Only
+            honored on a first publish that starts a subscription.
           format: date-time
           nullable: true
         collection_method:
@@ -20466,6 +20578,20 @@ components:
           nullable: true
         tax_id:
           $ref: '#/components/schemas/TaxIDInput'
+        term:
+          allOf:
+            - $ref: '#/components/schemas/PlanVersionTerm'
+          description: >-
+            Which term a custom-plan republish covers. current_term, the
+            default, changes the term the company is in. next_term starts a new
+            term without prorating anything: with migration_strategy
+            end_of_billing_period when the current term ends, or with scheduled
+            on the last renewal on or before scheduled_at. A next term takes its
+            own end_date (required when the version doesn't renew),
+            collection_method, days_until_due, send_invoice and
+            coupon_external_id, which apply to every invoice of the new term.
+            Only for a custom plan billed through Stripe.
+          nullable: true
         trial_end:
           type: string
           description: >-
@@ -20614,6 +20740,15 @@ components:
             Payment terms the amendment invoice gets when the publish request
             leaves days_until_due out.
           format: int64
+        default_end_date:
+          type: string
+          description: >-
+            For a next term (term next_term) whose version doesn't renew, the
+            end the term takes by default: as long as the current term, or a
+            year, from the next term's start, moved back to a renewal. Null
+            otherwise.
+          format: date-time
+          nullable: true
         default_send_invoice:
           type: boolean
           description: >-
@@ -23963,6 +24098,15 @@ components:
         renewal_policy:
           allOf:
             - $ref: '#/components/schemas/RenewalPolicy'
+          nullable: true
+        term:
+          allOf:
+            - $ref: '#/components/schemas/PlanVersionTerm'
+          description: >-
+            Which term of a custom plan the edit changes when no plan_version_id
+            names it: current_term, the default, or next_term, which drafts from
+            the staged next term. Refused when the plan's open draft is for the
+            other term.
           nullable: true
       required:
         - entitlements
@@ -35967,6 +36111,53 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /custom-plan-billings/{custom_plan_billing_id}/cancel:
+    put:
+      operationId: cancelScheduledCustomPlanBilling
+      summary: Cancel scheduled custom plan billing
+      tags:
+        - plans
+      parameters:
+        - name: custom_plan_billing_id
+          in: path
+          description: custom_plan_billing_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelCustomPlanBillingRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CustomPlanBillingResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: CancelScheduledCustomPlanBillingParams
+                required:
+                  - data
+                  - params
+                title: CancelScheduledCustomPlanBillingResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /custom-plan-billings/{custom_plan_billing_id}/mark-paid:
     put:
       operationId: markCustomPlanBillingPaid
@@ -44551,6 +44742,47 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /plan-version-migrations/{plan_version_migration_id}/reopen-next-term:
+    post:
+      operationId: reopenNextTerm
+      summary: Reopen next term
+      tags:
+        - planmigrations
+      parameters:
+        - name: plan_version_migration_id
+          in: path
+          description: plan_version_migration_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlanVersionMigrationResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: ReopenNextTermParams
+                required:
+                  - data
+                  - params
+                title: ReopenNextTermResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /plan-version-migrations/{plan_version_migration_id}/retry:
     post:
       operationId: retryMigration
@@ -44588,6 +44820,47 @@ paths:
                   - data
                   - params
                 title: RetryMigrationResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /plan-version-migrations/{plan_version_migration_id}/retry-next-term:
+    post:
+      operationId: retryNextTerm
+      summary: Retry next term
+      tags:
+        - planmigrations
+      parameters:
+        - name: plan_version_migration_id
+          in: path
+          description: plan_version_migration_id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/PlanVersionMigrationResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: RetryNextTermParams
+                required:
+                  - data
+                  - params
+                title: RetryNextTermResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
