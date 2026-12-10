@@ -2638,6 +2638,13 @@ components:
             Decimal form of postpaid_rate_per_unit, for rates finer than one
             minor unit.
           nullable: true
+        postpaid_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may turn billing in arrears off for
+            this credit, which stops their usage at a zero balance. An admin can
+            also turn it off or back on for one company, and the company can
+            change it again.
         price:
           allOf:
             - $ref: '#/components/schemas/BillingPriceResponseData'
@@ -2727,6 +2734,7 @@ components:
         - rollover_percentage
         - postpaid_enabled
         - overdraft_user_controlled
+        - postpaid_user_controlled
         - billing_mode
         - price_tiers
         - warning_tiers
@@ -6517,6 +6525,12 @@ components:
           description: >-
             Whether the company's plan lets it set its own overdraft limit for
             this credit.
+        can_disable_postpaid:
+          type: boolean
+          description: >-
+            Whether the company's plan lets it turn billing in arrears off for
+            this credit. Turning it back on is always allowed while
+            postpaid_enabled is false.
         company_limit:
           type: number
           description: >-
@@ -6556,7 +6570,16 @@ components:
           description: >-
             How far the balance may go below zero, in credits, as draws are held
             to it: the lower of the credit's own limit and its debt plus the
-            room left under the contract's overdraft limit; null for no limit.
+            room left under the contract's overdraft limit; null for no limit. 0
+            while postpaid_enabled is false.
+          format: double
+          nullable: true
+        overdraft_limit_when_on:
+          type: number
+          description: >-
+            The overdraft limit that applies while postpaid_enabled is true, in
+            credits; null for no limit. Equal to overdraft_limit while it is on,
+            and the limit that applies again once it is turned back on.
           format: double
           nullable: true
         plan_default_limit:
@@ -6573,6 +6596,12 @@ components:
             any admin limit; null when the plan sets no maximum.
           format: double
           nullable: true
+        postpaid_enabled:
+          type: boolean
+          description: >-
+            Whether usage may continue past a zero balance, billed in arrears.
+            False when the company or an admin turned it off; charges accrued
+            before that still invoice.
         postpaid_rate_per_unit:
           type: integer
           description: >-
@@ -6588,9 +6617,11 @@ components:
           nullable: true
       required:
         - can_change_limit
+        - can_disable_postpaid
         - credit_id
         - debt
         - limit_source
+        - postpaid_enabled
       title: CompanyCreditOverdraftResponseData
     CompanyDetailResponseData:
       type: object
@@ -7335,6 +7366,8 @@ components:
         billing_credit_postpaid_rate_per_unit_decimal:
           type: string
           nullable: true
+        billing_credit_postpaid_user_controlled:
+          type: boolean
         billing_mode:
           $ref: '#/components/schemas/BillingPlanCreditGrantBillingMode'
         billing_product_price_id:
@@ -7454,6 +7487,7 @@ components:
         - billing_credit_can_buy_bundles
         - billing_credit_postpaid_enabled
         - billing_credit_overdraft_user_controlled
+        - billing_credit_postpaid_user_controlled
         - rollover_percentage
         - company_credit_amount
         - scaling
@@ -9609,6 +9643,14 @@ components:
             one minor unit (for example 0.0002). Takes precedence over
             postpaid_rate_per_unit when both are set, matching how the credit's
             own price_per_unit_decimal behaves.
+          nullable: true
+        postpaid_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may turn billing in arrears off for
+            this credit, which stops their usage at a zero balance. An admin can
+            also turn it off or back on for one company, and the company can
+            change it again.
           nullable: true
         price_tiers:
           type: array
@@ -17964,6 +18006,8 @@ components:
         billing_credit_postpaid_rate_per_unit_decimal:
           type: string
           nullable: true
+        billing_credit_postpaid_user_controlled:
+          type: boolean
         billing_mode:
           $ref: '#/components/schemas/BillingPlanCreditGrantBillingMode'
         billing_product_price_id:
@@ -18072,6 +18116,7 @@ components:
         - billing_credit_can_buy_bundles
         - billing_credit_postpaid_enabled
         - billing_credit_overdraft_user_controlled
+        - billing_credit_postpaid_user_controlled
         - rollover_percentage
         - company_credit_amount
         - scaling
@@ -22209,16 +22254,23 @@ components:
           description: >-
             The most the company's balance may go below zero, in credits. Caps
             the plan's default and any limit the company sets itself; it never
-            raises them.
+            raises them. Omit to leave the admin limit as it is.
           format: double
           nullable: true
           exclusiveMinimum: true
           maximum: 9999999999
           minimum: 0
+        postpaid_enabled:
+          type: boolean
+          description: >-
+            Whether the company is billed in arrears for this credit. False
+            stops usage at a zero balance; charges already accrued still
+            invoice. Turning it off needs the plan's credit grant to allow it;
+            turning it back on is always allowed. Omit to leave it as it is.
+          nullable: true
       required:
         - company_id
         - credit_id
-        - overdraft_limit
       title: SaveCompanyCreditOverdraftRequestBody
     ScheduledCheckoutResponseData:
       type: object
@@ -23379,6 +23431,14 @@ components:
             one minor unit (for example 0.0002). Takes precedence over
             postpaid_rate_per_unit when both are set, matching how the credit's
             own price_per_unit_decimal behaves. Send null to clear it.
+          nullable: true
+        postpaid_user_controlled:
+          type: boolean
+          description: >-
+            Whether companies on this plan may turn billing in arrears off for
+            this credit, which stops their usage at a zero balance. An admin can
+            also turn it off or back on for one company, and the company can
+            change it again.
           nullable: true
         price_tiers:
           type: array
