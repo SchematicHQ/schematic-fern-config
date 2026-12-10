@@ -1,10 +1,10 @@
 ---
 title: Overage Limit
-description: How far past zero a credit billed in arrears may go before usage pauses, what that would cost, the extra usage not yet paid for, and an inline form to change the limit where the plan allows.
+description: How far past zero a credit billed in arrears may go before usage pauses, what that would cost, the extra usage not yet paid for, an inline form to change the limit, and a switch to turn overages off where the plan allows.
 slug: components/drop-in/overage-limit
 ---
 
-`OverageLimit` renders the signed-in company's overage limit for one credit its plan bills in arrears: how far past zero the balance may go before usage pauses, what that would cost, and the extra usage not yet paid for. Where the plan lets the company set its own limit, the card changes it in place or returns it to the plan's default. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+`OverageLimit` renders the signed-in company's overage limit for one credit its plan bills in arrears: how far past zero the balance may go before usage pauses, what that would cost, and the extra usage not yet paid for. Where the plan lets the company set its own limit, the card changes it in place or returns it to the plan's default, and where the plan lets the company turn overages off, a switch stops usage at zero. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
 
 ## Usage
 
@@ -28,10 +28,10 @@ Without `creditId` the card shows the company's only credit with an overage limi
 | Prop | Default | Effect |
 | --- | --- | --- |
 | `creditId` | | The credit to show. The company's only credit with an overage limit when it is absent. |
-| `allowEdit` | `true` | "Change limit" and reset, where the plan allows them. `false` makes the card read-only either way. |
+| `allowEdit` | `true` | "Change limit", reset, and the overages switch, where the plan allows them. `false` makes the card read-only either way. |
 | `showUsage` | `true` | The meter and the extra credits used. Without it the card explains what the limit does instead. |
 | `warnAt` | `80` | The percent of the limit used that turns the card amber. |
-| `onSaved` | | Called once a new limit or a reset has saved. |
+| `onSaved` | | Called once a new limit, a reset, or the overages switch has saved. |
 | `headingLevel` | `2` | The heading's level, `1` through `6`, so the card fits your page's outline. |
 | `className` | | Added to the root alongside `schematic-element schematic-card schematic-overage-limit`. |
 | `locale` | | BCP 47 tag for number, money, and date formatting, and for reading the typed limit. Falls back to the provider's `locale`, then the viewer's language. |
@@ -39,23 +39,33 @@ Without `creditId` the card shows the company's only credit with an overage limi
 
 ## The card
 
-The card names the credit and the price of one extra credit, such as "$0.02 per extra AI credit". Below that is the limit in force in credits, such as "5,000 AI credits" or "No limit", with what it would cost and who set it. The source reads "your plan's default" while the company could set its own, "set by your plan" when the plan sets it or its maximum holds the company's limit down, "set by you", or "set by your provider" when a cap you set for the company in Schematic is in force. Amounts keep the credit's own name.
+The card names the credit and the price of one extra credit, such as "$0.02 per extra AI credit". Below that is the limit in force in credits, such as "5,000 AI credits" or "No limit", with what it would cost and who set it. The source reads "your plan's default" while the company could set its own, "set by your plan" when the plan sets it or its maximum holds the company's limit down, "set by you", "set by your provider" when a cap you set for the company in Schematic is in force, or "set by your contract" when the company's contract holds it lower. Amounts keep the credit's own name.
+
+A contract's overdraft limit is money, shared by every credit the company is billed in arrears for in the contract's currency. Under it, the card's limit is the credit's extra usage so far plus the room left under the contract, so the figure moves as the company uses any of those credits.
 
 With nothing used past zero, the card explains what the limit does: extra usage is billed at the end of the period, up to the limit, and then usage pauses. Once usage passes zero, a meter fills toward the limit with what was used, its cost, and what is left. With no limit there is no meter, only what was used.
 
-From `warnAt` percent of the limit, the meter and the count turn amber and the card says "You are close to your limit. Usage pauses at 5,000 extra AI credits." At the limit they turn red: "Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid." Once the plan's or provider's maximum leaves no room to raise it, or the company cannot change the limit, the sentence drops "raise the limit". When the balance has a reset date, a second line reads "Your plan's credits renew on Dec 13." Overage room comes back when the invoice for it is paid, not when the credits renew.
+From `warnAt` percent of the limit, the meter and the count turn amber and the card says "You are close to your limit. Usage pauses at 5,000 extra AI credits." At the limit they turn red: "Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid." Once the plan's or provider's maximum leaves no room to raise it, the contract holds the limit, or the company cannot change the limit, the sentence drops "raise the limit". When the balance has a reset date, a second line reads "Your plan's credits renew on Dec 13." Overage room comes back when the invoice for it is paid, not when the credits renew.
 
-When the company cannot change the limit, the card says why and shows no actions: "Your plan sets this limit.", "Your provider sets this limit.", or "You can't change this limit right now." for a limit the company set before changing it was turned off for the account.
+When the company cannot change the limit, the card says why and shows no actions: "Your plan sets this limit.", "Your provider sets this limit.", "Your contract sets this limit.", or "You can't change this limit right now." for a limit the company set before changing it was turned off for the account.
 
 ## Changing the limit
 
-"Change limit" opens an inline form with the limit in credits, what it would cost, and the most the company may set: "About $100.00. Your plan allows up to 20,000 AI credits."
+"Change limit" opens an inline form with the limit in credits, what it would cost, and the most the company may set: "About $100.00. Your plan allows up to 20,000 AI credits." Under a contract's limit the form starts from the company's own limit or the plan's default, not the contract's figure, because the company's own limit is what a save changes.
 
 The form reads the number the way the locale writes it, the locale's own digits included, and refuses a separator where the locale doesn't put one, so "1.5" in German is refused rather than read as 15. Before sending, it refuses a value of zero or less, or one above the maximum (9,999,999,999 when there is none), rounding to ten decimal places as the API stores it. When the server refuses a save, the form shows the server's reason and reloads the limits in case they changed while the form was open. Any other failure reads "Your limit could not be saved."
 
 "Use plan default" in the form and "Reset to plan default" on the card show only when the company has set a limit of its own. They read "Use your provider's limit" and "Reset to your provider's limit" when a reset would land on the provider's cap, and "Remove limit" when it would leave no limit at all.
 
 Switching `creditId` or `locale` closes an open form.
+
+## Turning overages off
+
+Where the plan's credit grant lets companies turn billing in arrears off, a switch labelled "Allow overages" sits beside the heading. With nothing used past zero, turning it off saves at once. With usage past zero, the card first asks in place of its content: "Turn off overages?", then "You have used 1,200 extra AI credits. That $24.00 is still billed. Extra usage stops now.", with "Turn off" and "Keep on".
+
+While overages are off, usage stops when the plan's credits run out, and the limit in force is 0. The card reads "Overages are off." with "Usage stops when your plan's credits run out. Turn overages on to keep working past that, billed per extra AI credit.", then any extra usage still billed, such as "1,200 extra AI credits used · $24.00, still billed", and the limit that comes back: "Your limit of 5,000 AI credits is saved for when you turn them back on." It shows no meter and no limit actions.
+
+Turning the switch back on saves at once and restores that limit. The company can always turn overages back on: while they are off the switch stays on the card even when `canDisablePostpaid` is false. The card shows the same off state when you turn overages off for the company in Schematic, and the company can turn them back on from it, since you and the company change one setting. A refused change shows the server's reason and reloads the limits. Any other failure reads "Your overages could not be changed."
 
 ## Errors
 
@@ -79,6 +89,7 @@ Every word the card renders resolves through `strings` on the component, then on
 | `overageLimitSourcePlan` | set by your plan |
 | `overageLimitSourceCompany` | set by you |
 | `overageLimitSourceProvider` | set by your provider |
+| `overageLimitSourceContract` | set by your contract |
 | `overageLimitExplainer` | When your plan's credits run out, extra usage is billed at the end of the period, up to this limit. After that, usage pauses. |
 | `overageLimitExplainerNoLimit` | When your plan's credits run out, extra usage is billed at the end of the period. |
 | `overageLimitNoUsage` | No extra usage yet |
@@ -91,6 +102,7 @@ Every word the card renders resolves through `strings` on the component, then on
 | `overageLimitCantChange` | You can't change this limit right now. |
 | `overageLimitPlanSets` | Your plan sets this limit. |
 | `overageLimitProviderSets` | Your provider sets this limit. |
+| `overageLimitContractSets` | Your contract sets this limit. |
 | `overageLimitChange` | Change limit |
 | `overageLimitReset` | Reset to plan default |
 | `overageLimitResetProvider` | Reset to your provider's limit |
@@ -107,9 +119,21 @@ Every word the card renders resolves through `strings` on the component, then on
 | `overageLimitCancel` | Cancel |
 | `overageLimitSaveError` | Your limit could not be saved. |
 | `overageLimitResetError` | Your limit could not be reset. |
+| `overageLimitSwitch` | Allow overages, the switch's accessible name |
+| `overageLimitConfirmTitle` | Turn off overages? |
+| `overageLimitConfirmBody` | `You have used {{amount}} extra {{units}}. That {{money}} is still billed. Extra usage stops now.` |
+| `overageLimitConfirmBodyNoMoney` | `You have used {{amount}} extra {{units}}, which is still billed. Extra usage stops now.` |
+| `overageLimitTurnOff` | Turn off |
+| `overageLimitKeepOn` | Keep on |
+| `overageLimitOff` | Overages are off. |
+| `overageLimitOffExplainer` | `Usage stops when your plan's credits run out. Turn overages on to keep working past that, billed per extra {{unit}}.` |
+| `overageLimitOffBilled` | `{{amount}} extra {{units}} used, still billed` |
+| `overageLimitOffBilledMoney` | `{{amount}} extra {{units}} used · {{money}}, still billed` |
+| `overageLimitOffSaved` | `Your limit of {{amount}} {{units}} is saved for when you turn them back on.` |
+| `overageLimitToggleError` | Your overages could not be changed. |
 | `retry` | Try again |
 
-A refused save shows the server's own words, which are English, in place of `overageLimitSaveError` or `overageLimitResetError`.
+A refused save shows the server's own words, which are English, in place of `overageLimitSaveError`, `overageLimitResetError`, or `overageLimitToggleError`.
 
 ```tsx
 <OverageLimit strings={{ overageLimitHeader: "Extra usage", overageLimitChange: "Edit limit" }} />
@@ -123,6 +147,8 @@ This is what the component renders, for a host styling it without `SchematicStyl
 <div class="schematic-element schematic-card schematic-overage-limit" data-state="ready">
   <div class="schematic-header">
     <h2 class="schematic-header__title">Overages</h2>
+    <!-- where the plan lets the company turn overages off, or while they are off -->
+    <button class="schematic-overage-limit__switch" type="button" role="switch" aria-checked="true" aria-label="Allow overages"></button>
   </div>
   <div class="schematic-row">
     <span class="schematic-row__label schematic-overage-limit__credit">AI credit</span>
@@ -173,6 +199,36 @@ This is what the component renders, for a host styling it without `SchematicStyl
 </div>
 ```
 
+While overages are off, this replaces everything below the credit row, and the switch carries `aria-checked="false"`:
+
+```html
+<div class="schematic-overage-limit__off">
+  <p class="schematic-overage-limit__off-title">Overages are off.</p>
+  <p class="schematic-muted schematic-small">Usage stops when your plan's credits run out. …</p>
+  <!-- with usage past zero -->
+  <p class="schematic-small schematic-overage-limit__used">1,200 extra AI credits used · $24.00, still billed</p>
+  <!-- when a limit comes back with overages -->
+  <p class="schematic-muted schematic-small schematic-overage-limit__saved">Your limit of 5,000 AI credits is saved for when you turn them back on.</p>
+  <!-- a failed change -->
+  <p class="schematic-status-note schematic-error" role="alert">…</p>
+</div>
+```
+
+Turning overages off with usage past zero replaces the same content with the confirmation:
+
+```html
+<div class="schematic-overage-limit__confirm" role="group" aria-labelledby="…">
+  <p class="schematic-overage-limit__confirm-title" id="…">Turn off overages?</p>
+  <p class="schematic-small">You have used 1,200 extra AI credits. …</p>
+  <div class="schematic-overage-limit__buttons">
+    <button class="schematic-cta schematic-cta--small schematic-overage-limit__turn-off" type="button">Turn off</button>
+    <button class="schematic-cta schematic-cta--small schematic-cta--ghost schematic-overage-limit__keep-on" type="button">Keep on</button>
+  </div>
+  <!-- a failed change -->
+  <p class="schematic-error schematic-small" role="alert">…</p>
+</div>
+```
+
 The form replaces everything below the credit row:
 
 ```html
@@ -203,7 +259,7 @@ While loading, the root carries `data-state="pending"` and `aria-busy="true"`, w
 
 ## Build it yourself
 
-[`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit) picks one credit's overage limit from the credit balances, with `save` and `reset` to change it. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns it into display parts keyed for copy, `overageLimitInputText` formats the limit in force for the field, and `validateOverageLimit` reads a typed limit the way the card's form does. The API refuses a limit it won't take with a 400 whose message is its reason, so show that message and re-read the limits, which may have changed since the form opened.
+[`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit) picks one credit's overage limit from the credit balances, with `save` and `reset` to change it. `save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns overages on or off. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns it into display parts keyed for copy, `overageLimitInputText` formats the limit in force for the field, and `validateOverageLimit` reads a typed limit the way the card's form does. The view's `postpaidEnabled` is false while overages are off, when `limit` is the one that comes back with them, and `canTogglePostpaid` says whether to offer the switch, the way the card does. The API refuses a limit it won't take, or turning overages off where `canDisablePostpaid` is false, with a 400 whose message is its reason, so show that message and re-read the limits, which may have changed since the form opened. It always accepts turning overages back on.
 
 ```tsx
 import {
@@ -229,10 +285,9 @@ function Cap() {
   const value = text ?? overageLimitInputText(data.overdraft, locale);
   const input = validateOverageLimit(value, data.overdraft, locale);
 
-  const submit = async () => {
-    if (input.value === undefined) return;
+  const run = async (change: Promise<void>, fallback: string) => {
     try {
-      await save({ overdraftLimit: input.value });
+      await change;
       setText(null);
       setProblem(null);
     } catch (cause) {
@@ -240,30 +295,49 @@ function Cap() {
         refetch();
         setProblem(cause.message);
       } else {
-        setProblem("Your limit could not be saved.");
+        setProblem(fallback);
       }
     }
   };
 
   return (
     <section>
-      <p>
-        {view.limit === null ? "No limit" : `${view.limit.amount} ${view.limit.units}`}
-        {view.hasUsage && ` · ${view.used.amount} used (${view.percent}%)`}
-      </p>
-      {view.tone === "blocked" && <p>Extra usage is paused.</p>}
+      {view.canTogglePostpaid && (
+        <button
+          disabled={isMutating}
+          onClick={() =>
+            void run(
+              save({ postpaidEnabled: !view.postpaidEnabled }),
+              "Your overages could not be changed.",
+            )
+          }
+        >
+          {view.postpaidEnabled ? "Turn off overages" : "Turn on overages"}
+        </button>
+      )}
+      {view.postpaidEnabled ? (
+        <p>
+          {view.limit === null ? "No limit" : `${view.limit.amount} ${view.limit.units}`}
+          {view.hasUsage && ` · ${view.used.amount} used (${view.percent}%)`}
+        </p>
+      ) : (
+        <p>Overages are off. Usage stops when your plan's credits run out.</p>
+      )}
+      {view.tone === "blocked" && view.postpaidEnabled && <p>Extra usage is paused.</p>}
       {view.editable && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void submit();
+            if (input.value !== undefined) {
+              void run(save({ overdraftLimit: input.value }), "Your limit could not be saved.");
+            }
           }}
         >
           <input value={value} onChange={(event) => setText(event.target.value)} />
           <button disabled={isMutating || input.error !== undefined}>Save</button>
-          {problem && <p role="alert">{problem}</p>}
         </form>
       )}
+      {problem && <p role="alert">{problem}</p>}
     </section>
   );
 }

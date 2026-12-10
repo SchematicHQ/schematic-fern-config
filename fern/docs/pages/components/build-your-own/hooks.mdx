@@ -194,7 +194,7 @@ The server folds the ledger before it arrives. A draw written against several gr
 function useOverageLimit(options?: { creditId?: string }): ResourceHandle<OverageCredit | null> & {
   ambiguous: boolean;
   canWrite: boolean;
-  save: (update: { overdraftLimit: number }) => Promise<void>;
+  save: (update: { overdraftLimit?: number; postpaidEnabled?: boolean }) => Promise<void>;
   reset: () => Promise<void>;
   isMutating: boolean;
   mutationError: Error | undefined;
@@ -209,15 +209,18 @@ Limits and `debt` are in credits:
 
 | Field | Meaning |
 | --- | --- |
-| `overdraftLimit` | The limit in force; `null` is no limit. |
-| `limitSource` | Who set it: `plan`, `company`, or `admin` for a cap you set for the company. A company limit the plan's maximum holds down counts as `plan`. |
+| `overdraftLimit` | The limit in force; `null` is no limit. 0 while `postpaidEnabled` is false. |
+| `overdraftLimitWhenOn` | The limit that applies while billing in arrears is on, and applies again once it is turned back on. Equal to `overdraftLimit` while it is on. |
+| `limitSource` | Who set it: `plan`, `company`, `admin` for a cap you set for the company, or `contract` when the company's contract leaves less room. A company limit the plan's maximum holds down counts as `plan`. A contract's limit is money shared across the company's credits, so under it `overdraftLimit` is the debt plus the contract's remaining room and moves with usage. |
 | `planDefaultLimit`, `companyLimit`, `adminLimit` | The plan's default, the company's own limit, and your cap, each `null` when unset. A cap only ever lowers the limit. |
 | `maxLimit`, `planMaxLimit` | The most the company may set: the plan's maximum, or your cap when it is lower. `planMaxLimit` is the plan's alone. `null` is no maximum. |
 | `canChangeLimit` | Whether the company may set its own limit. `false` when the plan sets it, or company-set limits are not enabled for the account. |
+| `postpaidEnabled` | Whether usage may continue past zero, billed in arrears. `false` once the company or you turned it off for this credit, which stops usage at zero. Charges accrued before that still invoice. |
+| `canDisablePostpaid` | Whether the company may turn billing in arrears off. `false` when the plan's credit grant doesn't allow it, or company-set limits are not enabled for the account. |
 | `debt` | How far the balance is below zero. |
 | `postpaidRatePerUnit`, `postpaidRatePerUnitDecimal`, `currency` | The price of one extra credit in the currency's minor unit, with the decimal form for rates finer than one. |
 
-`save({ overdraftLimit })` sets the company's own limit, through `PUT /company/credits/:credit_id/overdraft`, and `reset()` clears it with `DELETE` on the same route, leaving the plan's default or your cap, whichever is lower. The balances reload once either lands. Both reject with the failure and record it on `mutationError`. The server refuses a limit of zero or less, one above `maxLimit` or 9,999,999,999, and a write the plan doesn't allow, each with a reason in the body. While company-set limits are not enabled for the account, both routes answer 404. `canWrite` is false when the source has no overage writes, such as a provider given only `initialData`; whether the plan allows a change is `canChangeLimit`.
+`save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns billing in arrears on or off, both through `PUT /company/credits/:credit_id/overdraft`; send either field or both. `reset()` clears it with `DELETE` on the same route, leaving the plan's default or your cap, whichever is lower. The balances reload once either lands. Both reject with the failure and record it on `mutationError`. The server refuses a limit of zero or less, one above `maxLimit` or 9,999,999,999, a limit change where `canChangeLimit` is false, and turning billing in arrears off where `canDisablePostpaid` is false, each with a reason in the body. It always accepts turning billing in arrears back on. While company-set limits are not enabled for the account, both routes answer 404, except a save that only turns billing in arrears back on. `canWrite` is false when the source has no overage writes, such as a provider given only `initialData`; whether the plan allows a change is `canChangeLimit`.
 
 ## useUpcomingInvoice
 
