@@ -4218,6 +4218,13 @@ components:
           items:
             $ref: '#/components/schemas/PlanGroupPlanDetailResponseData'
           maxItems: 1000
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills this catalog's plans in this environment. Null when the
+            catalog offers plans from every provider.
+          nullable: true
         custom_credit_amounts:
           type: array
           items:
@@ -23571,6 +23578,15 @@ components:
     UpdateCatalogConfigurationRequestBody:
       type: object
       properties:
+        billing_provider:
+          allOf:
+            - $ref: '#/components/schemas/BillingProviderType'
+          description: >-
+            Who bills this catalog's plans in the request environment: stripe or
+            schematic. The catalog then offers only the plans, add-ons and
+            credit bundles that provider bills, and plans that bill nothing.
+            Send null to offer them all.
+          nullable: true
         custom_credit_amounts:
           type: array
           description: >-
