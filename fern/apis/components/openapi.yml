@@ -2510,6 +2510,8 @@ components:
         last_activity_at:
           type: string
           format: date-time
+        payment_failure:
+          $ref: '#/components/schemas/PaymentFailureResponseData'
         price_snapshot:
           $ref: '#/components/schemas/CheckoutPriceSnapshot'
         priced_at:
@@ -2929,6 +2931,13 @@ components:
           nullable: true
         expired_at:
           type: string
+          format: date-time
+          nullable: true
+        held_until:
+          type: string
+          description: >-
+            Set while the billing provider holds the change until its payment
+            succeeds. The hold lapses at this time, and nothing has changed yet.
           format: date-time
           nullable: true
         hosted_payment_url:
@@ -10027,6 +10036,12 @@ components:
     UpdatePaymentMethodRequestBody:
       type: object
       properties:
+        make_default:
+          type: boolean
+          description: >-
+            Make the method the default the company's charges use. Default true.
+            When false the method is saved and the default is left as it was.
+          nullable: true
         payment_method_id:
           type: string
           maxLength: 255
@@ -10494,7 +10509,9 @@ paths:
         `payment_method_id` is the provider's id of the method, the
         `external_id` the list returns; `usePaymentMethods().setDefault` calls
         this and reloads the list. A card saved during a checkout joins the
-        methods on file and becomes the default the same way.
+        methods on file and becomes the default the same way. Send
+        `make_default: false` to save a method without changing the default: it
+        becomes the default once a checkout paid with it completes.
       tags:
         - checkoutexternal
       requestBody:
