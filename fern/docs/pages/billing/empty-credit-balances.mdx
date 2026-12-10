@@ -68,6 +68,9 @@ Bill in arrears lets a company keep using credit-metered features after its bala
 | **Invoice Charges** | **End of billing period** invoices when the subscription's own period closes. **Monthly** invoices each month, so an annual plan collects overage monthly rather than once a year. |
 | **Invoice On** | For monthly invoicing only. **Billing period start date** follows the subscription's anniversary each month, and **End of month** follows the calendar month. |
 | **Overdraft Limit** | How far the balance may go below zero, in credits, before the company is blocked. Leave it empty for no limit. |
+| **Let companies set their own limit** | Lets each company choose its own overdraft limit. The Overdraft Limit becomes the default for a company that has not chosen one. |
+| **Maximum Limit** | The highest limit a company can choose, shown once companies can set their own. Leave it empty for no maximum. |
+| **Let companies turn off billing in arrears** | Lets a company stop its usage at zero for this credit. See [Turning billing in arrears off](#turning-billing-in-arrears-off). |
 
 ### How the charges are invoiced
 
@@ -86,6 +89,22 @@ What happens next depends on the invoice:
 ### Overdraft limit
 
 The overdraft limit is a floor on the balance, not an allowance per window. It does not reset when an invoice window rolls over, so a company that reaches it stays blocked until its invoice is paid or voided, or until new credits arrive. Set one when you want a ceiling on how much unpaid usage a single account can build up between invoices.
+
+A company's limit starts at the plan's Overdraft Limit, and three settings change it for one company, so two companies on the same plan can be held to different limits:
+
+- A company on a grant with **Let companies set their own limit** chooses its own limit through the [Overage Limit component](/components/drop-in/overage-limit) or the company billing API, up to the **Maximum Limit**, and can return to the plan's default. Lowering the maximum later holds a company's limit to it, and unchecking the box puts every company back on the plan's default.
+- You cap one company: on the company's **Credits** tab, under **When Credits Run Out**, click **Edit** on the credit's row and choose **Cap this company**. A cap only ever lowers the limit, so the company gets the lower of the cap and the limit it would have otherwise, and a company that sets its own limit can choose up to the cap. **Don't cap this company** removes it.
+- A company's contract can carry its own overdraft limit, set under **Edit Contract** on the company's **Billing** tab for a contract Schematic bills. It is money in the contract's currency, shared by every credit the company is billed in arrears for in that currency, each priced at its own rate. Where the contract leaves less room than a credit's own limit, the credit's limit in force is its debt plus that room, so it moves as the company uses any of those credits. Paying the invoice restores the room.
+
+The Overage Limit component tells the company which of these set its limit, such as "set by your contract".
+
+### Turning billing in arrears off
+
+Check **Let companies turn off billing in arrears** on the grant to let a company stop its usage at zero instead of building up charges, for example a self-serve customer who wants no bill past its plan. The company then turns it off for that credit with the switch on the [Overage Limit component](/components/drop-in/overage-limit) or through the company billing API. You can turn it off for one company too: on the company's **Credits** tab, under **When Credits Run Out**, click **Edit** on the credit's row and turn off **Bill in arrears**.
+
+While billing in arrears is off for a company, usage of that credit stops when the balance reaches zero, as under Block usage, and its overdraft limit in force is 0. Charges already accrued are still invoiced. Turning it back on is always allowed and restores the limit the company had before.
+
+You and the company change the same setting, so the last change wins, and either of you can turn back on what the other turned off. If you uncheck **Let companies turn off billing in arrears** later, Schematic ignores a company's stored "off" and bills it in arrears again.
 
 ### Behavior to plan around
 
@@ -130,6 +149,9 @@ The policy is not a single field in the API. The dashboard writes two fields on 
 | Invoice Charges | `arrears_cadence` | `end_of_billing_period` or `monthly` |
 | Invoice On | `arrears_anchor` | `billing_period_start` or `month_end` |
 | Overdraft Limit | `overdraft_limit` | Credits, greater than 0. Omit for no limit |
+| Let companies set their own limit | `overdraft_user_controlled` | Boolean. `overdraft_limit` is then the default for a company that has not chosen one |
+| Maximum Limit | `overdraft_max_limit` | Credits, greater than 0, at least `overdraft_limit` when companies set their own. Omit for no maximum |
+| Let companies turn off billing in arrears | `postpaid_user_controlled` | Boolean |
 
 Plan compatibility for a bundle is `compatible_plan_ids` on the [credit bundle](/api-reference/billing-credits/update-credit-bundle-details). An empty list makes the bundle available on every plan.
 
