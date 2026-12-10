@@ -26038,6 +26038,10 @@ components:
     ZuoraIntegrationConfig:
       type: object
       properties:
+        account_company_type:
+          type: string
+          description: The company_type label written to each Zuora account's company
+          nullable: true
         base_url:
           type: string
           description: >-
@@ -26057,6 +26061,12 @@ components:
             is set
           format: date-time
           nullable: true
+        child_company_type:
+          type: string
+          description: >-
+            The company_type label written to child companies, from keyed
+            subscriptions or child Zuora accounts
+          nullable: true
         client_id:
           type: string
           description: OAuth client ID Schematic uses to authenticate with the Zuora tenant
@@ -26066,6 +26076,18 @@ components:
           description: >-
             Whether a callout signing secret is set. The secret itself is never
             returned.
+        import_account_hierarchy:
+          type: boolean
+          description: >-
+            Whether each Zuora child account imports as a child company of its
+            top-level account
+        subscription_company_key_field:
+          type: string
+          description: >-
+            The Zuora subscription field whose value keys the child company a
+            subscription imports as; absent when subscriptions import onto their
+            account's company
+          nullable: true
         type:
           type: string
           description: 'Discriminator: always "zuora" for this variant'
