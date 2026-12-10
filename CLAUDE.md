@@ -100,10 +100,19 @@ Names a reader's own app provides, such as `company`, `router` and `fetchAccessT
 declared once in `scripts/samples/host.d.ts`; a name a page defines itself never goes there,
 because a placeholder hides a sample that forgot its import.
 
+`scripts/check_server_samples.py` does the same for the `go`, `java`, `csharp`, `python` and
+`ruby` fences on those pages, against the SDK versions pinned under `scripts/samples/server/`.
+Write each one as a whole file a reader can paste: Java inside a class, Go as imports and
+declarations with no bare statements (the checker adds the `package` line), and Python and C#
+with every name they use defined or imported. Ruby only gets a syntax check, so a renamed
+method passes. The same `nocheck` comment skips a fence. Bump the pins when an SDK the pages
+show changes its API.
+
 ## Verifying
 
 ```sh
 npx fern-api check          # not `npx fern check`: the root package.json has an unrelated "fern" package
 python3 scripts/prose_lint.py
 npm ci --prefix scripts/samples && python3 scripts/check_samples.py
+python3 scripts/check_server_samples.py   # needs go, mvn, javac, dotnet and ruby; --lang narrows it
 ```
