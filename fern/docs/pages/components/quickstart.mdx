@@ -69,20 +69,30 @@ def access_token(company_id: str) -> dict:
   <Tab title="Go">
 ```go
 import (
+    "context"
     "os"
+    "time"
 
     schematicgo "github.com/schematichq/schematic-go"
     schematicclient "github.com/schematichq/schematic-go/client"
     "github.com/schematichq/schematic-go/option"
 )
 
-client := schematicclient.NewSchematicClient(option.WithAPIKey(os.Getenv("SCHEMATIC_SECRET_KEY")))
+var client = schematicclient.NewSchematicClient(option.WithAPIKey(os.Getenv("SCHEMATIC_SECRET_KEY")))
 
-resp, err := client.Accesstokens.IssueTemporaryAccessToken(ctx, &schematicgo.IssueTemporaryAccessTokenRequestBody{
-    ResourceType: "company",
-    Lookup:       map[string]string{"id": companyID},
-})
-// resp.Data.Token and resp.Data.ExpiredAt go back to the browser as token and expiresAt.
+func accessToken(ctx context.Context, companyID string) (map[string]string, error) {
+    resp, err := client.Accesstokens.IssueTemporaryAccessToken(ctx, &schematicgo.IssueTemporaryAccessTokenRequestBody{
+        ResourceType: "company",
+        Lookup:       map[string]string{"id": companyID},
+    })
+    if err != nil {
+        return nil, err
+    }
+    return map[string]string{
+        "token":     resp.Data.Token,
+        "expiresAt": resp.Data.ExpiredAt.Format(time.RFC3339),
+    }, nil
+}
 ```
   </Tab>
   <Tab title="Java">
@@ -92,19 +102,21 @@ import com.schematic.api.resources.accesstokens.requests.IssueTemporaryAccessTok
 import com.schematic.api.resources.accesstokens.types.IssueTemporaryAccessTokenResponse;
 import java.util.Map;
 
-Schematic schematic = Schematic.builder()
-    .apiKey(System.getenv("SCHEMATIC_SECRET_KEY"))
-    .build();
+public class AccessTokens {
+    private final Schematic schematic = Schematic.builder()
+        .apiKey(System.getenv("SCHEMATIC_SECRET_KEY"))
+        .build();
 
-public Map<String, String> accessToken(String companyId) {
-    IssueTemporaryAccessTokenResponse response = schematic.accesstokens().issueTemporaryAccessToken(
-        IssueTemporaryAccessTokenRequestBody.builder()
-            .resourceType("company")
-            .lookup(Map.of("id", companyId))
-            .build());
-    return Map.of(
-        "token", response.getData().getToken(),
-        "expiresAt", response.getData().getExpiredAt().toString());
+    public Map<String, String> accessToken(String companyId) {
+        IssueTemporaryAccessTokenResponse response = schematic.accesstokens().issueTemporaryAccessToken(
+            IssueTemporaryAccessTokenRequestBody.builder()
+                .resourceType("company")
+                .lookup(Map.of("id", companyId))
+                .build());
+        return Map.of(
+            "token", response.getData().getToken(),
+            "expiresAt", response.getData().getExpiredAt().toString());
+    }
 }
 ```
   </Tab>
