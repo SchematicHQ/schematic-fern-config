@@ -31,10 +31,11 @@ from schematic import Schematic
 
 client = Schematic(os.environ["SCHEMATIC_SECRET_KEY"])
 
-response = client.accesstokens.issue_temporary_access_token(
-    lookup={"id": company_id},  # the lookup matches how you key companies
-)
-token, expires_at = response.data.token, response.data.expired_at
+def issue_token(company_id: str) -> dict:
+    response = client.accesstokens.issue_temporary_access_token(
+        lookup={"id": company_id},  # the lookup matches how you key companies
+    )
+    return {"token": response.data.token, "expiresAt": response.data.expired_at.isoformat()}
 ```
   </Tab>
   <Tab title="cURL">
@@ -77,10 +78,18 @@ export async function issueToken(companyId: string, userId: string) {
   </Tab>
   <Tab title="Python">
 ```python
-response = client.accesstokens.issue_temporary_access_token(
-    lookup={"id": company_id},
-    user_lookup={"id": user_id},  # the lookup matches how you key users
-)
+import os
+
+from schematic import Schematic
+
+client = Schematic(os.environ["SCHEMATIC_SECRET_KEY"])
+
+def issue_token(company_id: str, user_id: str) -> dict:
+    response = client.accesstokens.issue_temporary_access_token(
+        lookup={"id": company_id},
+        user_lookup={"id": user_id},  # the lookup matches how you key users
+    )
+    return {"token": response.data.token, "expiresAt": response.data.expired_at.isoformat()}
 ```
   </Tab>
   <Tab title="cURL">
