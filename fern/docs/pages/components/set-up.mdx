@@ -55,12 +55,14 @@ export async function getTemporaryAccessToken(companyId: string) {
   <Tab title="Go">
 ```go
 import (
-  schematicgo "github.com/schematichq/schematic-go"
-  schematicClient "github.com/schematichq/schematic-go/client"
+	"context"
+
+	schematicgo "github.com/schematichq/schematic-go"
+	schematicClient "github.com/schematichq/schematic-go/client"
 )
 
-func GetTemporaryAccessToken(ctx context.Context, client schematicClient.SchematicClient, companyId string) (string, error) {
-	resp, _, err := client.Accesstokens.IssueTemporaryAccessToken(ctx, schematicgo.IssueTemporaryAccessTokenRequestBody{
+func GetTemporaryAccessToken(ctx context.Context, client *schematicClient.SchematicClient, companyId string) (string, error) {
+	resp, err := client.Accesstokens.IssueTemporaryAccessToken(ctx, &schematicgo.IssueTemporaryAccessTokenRequestBody{
 		Lookup: map[string]string{
 			"company_id": companyId,
 		},
