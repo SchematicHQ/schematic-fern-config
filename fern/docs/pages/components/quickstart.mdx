@@ -108,6 +108,43 @@ public Map<String, String> accessToken(String companyId) {
 }
 ```
   </Tab>
+  <Tab title="C#">
+```csharp
+using SchematicHQ.Client;
+
+var schematic = new Schematic(Environment.GetEnvironmentVariable("SCHEMATIC_SECRET_KEY"));
+
+async Task<Dictionary<string, string>> AccessToken(string companyId)
+{
+    var response = await schematic.Accesstokens.IssueTemporaryAccessTokenAsync(
+        new IssueTemporaryAccessTokenRequestBody
+        {
+            ResourceType = "company",
+            Lookup = new Dictionary<string, string> { { "id", companyId } },
+        });
+    return new Dictionary<string, string>
+    {
+        { "token", response.Data.Token },
+        { "expiresAt", response.Data.ExpiredAt.ToString("o") },
+    };
+}
+```
+  </Tab>
+  <Tab title="Ruby">
+```ruby
+require "schematichq"
+
+client = Schematic::SchematicClient.new(api_key: ENV["SCHEMATIC_SECRET_KEY"])
+
+def access_token(client, company_id)
+  response = client.accesstokens.issue_temporary_access_token(
+    resource_type: "company",
+    lookup: { id: company_id },
+  )
+  { token: response.data.token, expiresAt: response.data.expired_at }
+end
+```
+  </Tab>
   <Tab title="cURL">
 ```bash
 curl -X POST https://api.schematichq.com/temporary-access-tokens \
@@ -119,7 +156,7 @@ curl -X POST https://api.schematichq.com/temporary-access-tokens \
   </Tab>
 </Tabs>
 
-To see in the audit log which of the company's users made each change, also pass the signed-in user in `user_lookup` (`userLookup` in Node.js and Java). [Naming the user](/components/build-your-own/session#naming-the-user) covers the requirements.
+To see in the audit log which of the company's users made each change, also pass the signed-in user in `user_lookup` (`userLookup` in Node.js and Java, `UserLookup` in Go and C#). [Naming the user](/components/build-your-own/session#naming-the-user) covers the requirements.
 
 ### 3. Wrap your app in the provider
 
