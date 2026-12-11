@@ -44,7 +44,7 @@ Pass `creditId` or `featureId`, never both. A feature must be event-based: for a
 
 ## The window
 
-A credit's `billing` window opens at its earliest live grant and runs to today, reaching back a year at most. The grants that book and settle a postpaid credit's overage don't open it, so a credit running on overage alone opens when that overage last cleared. A feature's `billing` window is its current metric period, so the chart's axis runs on past today to the reset. Days are UTC days, as the server buckets them.
+A credit's `billing` window opens at its earliest live grant and runs to today, reaching back a year at most. A purchase or auto top-up opens it on the day it was bought. The grants that book and settle a postpaid credit's overage don't open it, so a credit running on overage alone, or holding no grant at all, shows the last 30 days. The balance is the company's own grants: a parent company's counts what its child companies draw from them, and a child company's leaves out what it draws from its parent. A feature's `billing` window is its current metric period, so the chart's axis runs on past today to the reset. Days are UTC days, as the server buckets them.
 
 The heading names the credit or feature in the plural, such as "AI credits", from the company's credit balances or feature usage, and reads "Credit burndown" or "Usage history" until those load. Beside it are the first day plotted and today.
 

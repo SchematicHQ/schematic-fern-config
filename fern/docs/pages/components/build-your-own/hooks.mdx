@@ -162,7 +162,7 @@ A credit the plan draws on that the company holds none of is listed with a zero 
 function useCreditUserUsage(creditId: string): ResourceHandle<CreditUserUsage>;
 ```
 
-One credit's consumption by user over the span of its live grants, read from `GET /company/credits/:credit_id/users`. `users` holds up to `FEATURE_USER_USAGE_LIMIT` (20) of the heaviest users, each with `userId`, `name`, `used`, and `share`, alongside `count`, `total`, `startTime`, `endTime`, and `unattributed`. A credit the company holds no live grant of comes back empty; an unknown credit answers 404.
+One credit's consumption by user over the span of its live grants, or the last 30 days for a credit running on postpaid overage alone, read from `GET /company/credits/:credit_id/users`. `users` holds up to `FEATURE_USER_USAGE_LIMIT` (20) of the heaviest users, each with `userId`, `name`, `used`, and `share`, alongside `count`, `total`, `startTime`, `endTime`, and `unattributed`. A credit the company holds no live grant of comes back empty; an unknown credit answers 404.
 
 ## useCreditLedger
 
@@ -233,13 +233,13 @@ type UsageHistoryPeriod = "billing" | "30d" | "7d";
 
 One credit's balance by day, read from `GET /company/credits/:credit_id/history`, or one event-based feature's usage by day, read from `GET /company/usage/:feature_id/history`. `period` is `billing` when omitted, and `30d` and `7d` are the last 30 or 7 days, today included. Each credit or feature and period is one resource, read once and shared by every component that asks for it. Days are UTC days, oldest first, through today.
 
-A credit's `billing` window opens at its earliest live grant, not counting the grants that book and settle a postpaid credit's overage, and runs to now. A credit running on overage alone opens when that overage last cleared. A feature's is its current metric period, so `endTime` is when the period resets and can be in the future. Every window reaches back a year at most. An unknown credit answers 404, and so does a feature the company has no event-based entitlement to.
+A credit's `billing` window opens at its earliest live grant, not counting the grants that book and settle a postpaid credit's overage, and runs to now. A purchase or auto top-up opens it when it was created. A credit running on overage alone, or holding no grant at all, covers the last 30 days. The balance follows the grants the company owns: a parent's counts its children's draws on them, and a child's leaves out its draws on its parent's. A feature's is its current metric period, so `endTime` is when the period resets and can be in the future. Every window reaches back a year at most. An unknown credit answers 404, and so does a feature the company has no event-based entitlement to.
 
 A credit's history:
 
 | Field | Meaning |
 | --- | --- |
-| `days` | Each day's closing `balance`, what was `consumed`, and `byFeature`, the consumption by `featureId` with `featureName` and `amount`. |
+| `days` | Each day's closing `balance`, what was `consumed`, and `byFeature`, the consumption by `featureId` with `featureName` and `amount`. Holding credits for a lease or reservation moves the balance but isn't consumption. |
 | `openingBalance` | The balance before the first day. |
 | `events` | The grants and zero-outs inside the window, each with `kind` (`grant` or `zero_out`), a signed `amount`, `eventAt`, and `grantReason` or `zeroedOutReason`. Transfers between grants are left out, as they leave the balance where it was. |
 | `resetsAt` | The earliest renewal among the credit's live grants that renew, or unset when none do. |
