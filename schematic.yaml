@@ -12853,6 +12853,10 @@ components:
           type: number
           format: double
           nullable: true
+        credit_reset_at:
+          type: string
+          format: date-time
+          nullable: true
         credit_total:
           type: number
           format: double
@@ -14606,6 +14610,14 @@ components:
           type: number
           format: double
           nullable: true
+        credit_reset_at:
+          type: string
+          description: >-
+            For credit-based entitlements, when a plan or add-on grant next
+            replenishes the credit. Null when no plan or add-on grant for the
+            credit renews.
+          format: date-time
+          nullable: true
         credit_total:
           type: number
           description: 'Deprecated: Use credit_remaining instead.'
@@ -14674,13 +14686,19 @@ components:
           nullable: true
         metric_reset_at:
           type: string
-          description: The time at which the metric will reset.
+          description: >-
+            The time at which the metric will reset. Not meaningful for
+            credit-based entitlements, whose metric period is not tied to the
+            credit grant; use credit_reset_at instead.
           format: date-time
           nullable: true
         month_reset:
           allOf:
             - $ref: '#/components/schemas/MetricPeriodMonthReset'
-          description: If the period is current_month, when the month resets.
+          description: >-
+            If the period is current_month, when the month resets. Deprecated
+            for credit-based entitlements, whose metric period is not tied to
+            the credit grant; use credit_reset_at instead.
           nullable: true
         monthly_usage_based_price:
           $ref: '#/components/schemas/BillingPriceView'
@@ -14697,7 +14715,10 @@ components:
         period:
           allOf:
             - $ref: '#/components/schemas/MetricPeriod'
-          description: The period over which usage is measured.
+          description: >-
+            The period over which usage is measured. Deprecated for credit-based
+            entitlements, whose metric period is not tied to the credit grant;
+            use credit_reset_at instead.
           nullable: true
         plan:
           $ref: '#/components/schemas/PlanResponseData'
@@ -14928,6 +14949,14 @@ components:
             credit_remaining when the lease is released
           format: double
           nullable: true
+        credit_reset_at:
+          type: string
+          description: >-
+            If the company has a credit-based entitlement for this feature, when
+            a plan or add-on grant next replenishes the credit. Null when no
+            plan or add-on grant for the credit renews
+          format: date-time
+          nullable: true
         credit_settled:
           type: number
           description: >-
@@ -14974,13 +15003,15 @@ components:
             - $ref: '#/components/schemas/MetricPeriod'
           description: >-
             For event-based feature entitlements, the period over which usage is
-            tracked
+            tracked. Deprecated for credit-based entitlements, whose period is
+            not tied to the credit grant; use credit_reset_at instead
           nullable: true
         metric_reset_at:
           type: string
           description: >-
             For event-based feature entitlements, when the usage period will
-            reset
+            reset. Not meaningful for credit-based entitlements, whose period is
+            not tied to the credit grant; use credit_reset_at instead
           format: date-time
           nullable: true
         month_reset:
@@ -14989,7 +15020,8 @@ components:
           description: >-
             For event-based feature entitlements that have a monthly period,
             whether that monthly reset is based on the calendar month or a
-            billing cycle
+            billing cycle. Deprecated for credit-based entitlements, whose
+            period is not tied to the credit grant; use credit_reset_at instead
           nullable: true
         quantity_rates:
           additionalProperties:
@@ -15012,7 +15044,9 @@ components:
           type: integer
           description: >-
             If the company has a numeric entitlement for this feature, the
-            current usage amount
+            current usage amount. Deprecated for credit-based entitlements,
+            where it counts events over metric_period rather than credits; use
+            credit_used instead
           format: int64
           nullable: true
         value_type:
@@ -15343,6 +15377,14 @@ components:
           type: number
           format: double
           nullable: true
+        credit_reset_at:
+          type: string
+          description: >-
+            For credit-based entitlements, when a plan or add-on grant next
+            replenishes the credit. Null when no plan or add-on grant for the
+            credit renews.
+          format: date-time
+          nullable: true
         credit_total:
           type: number
           description: 'Deprecated: Use credit_remaining instead.'
@@ -15409,13 +15451,19 @@ components:
           nullable: true
         metric_reset_at:
           type: string
-          description: The time at which the metric will reset.
+          description: >-
+            The time at which the metric will reset. Not meaningful for
+            credit-based entitlements, whose metric period is not tied to the
+            credit grant; use credit_reset_at instead.
           format: date-time
           nullable: true
         month_reset:
           allOf:
             - $ref: '#/components/schemas/MetricPeriodMonthReset'
-          description: If the period is current_month, when the month resets.
+          description: >-
+            If the period is current_month, when the month resets. Deprecated
+            for credit-based entitlements, whose metric period is not tied to
+            the credit grant; use credit_reset_at instead.
           nullable: true
         monthly_usage_based_price:
           $ref: '#/components/schemas/BillingPriceView'
@@ -15432,7 +15480,10 @@ components:
         period:
           allOf:
             - $ref: '#/components/schemas/MetricPeriod'
-          description: The period over which usage is measured.
+          description: >-
+            The period over which usage is measured. Deprecated for credit-based
+            entitlements, whose metric period is not tied to the credit grant;
+            use credit_reset_at instead.
           nullable: true
         plan:
           $ref: '#/components/schemas/PlanResponseData'
@@ -20554,8 +20605,10 @@ components:
             current plan, and the subscription starts on that date, renews one
             billing period later and sends its first invoice then. A future date
             takes no billing_cycle_anchor, prorate_first_period, trial or
-            charge_automatically, and needs a company with no subscription. Only
-            honored on a first publish that starts a subscription.
+            charge_automatically, and needs a company with no subscription. For
+            a plan billed by Schematic a future date is moved to 00:00 UTC on
+            its day and takes no discounts. Only honored on a first publish that
+            starts a subscription.
           format: date-time
           nullable: true
         collection_method:
@@ -22028,6 +22081,14 @@ components:
             credit_remaining when the lease is released
           format: double
           nullable: true
+        credit_reset_at:
+          type: string
+          description: >-
+            If the company has a credit-based entitlement for this feature, when
+            a plan or add-on grant next replenishes the credit. Null when no
+            plan or add-on grant for the credit renews
+          format: date-time
+          nullable: true
         credit_settled:
           type: number
           description: >-
@@ -22074,13 +22135,15 @@ components:
             - $ref: '#/components/schemas/RulesengineMetricPeriod'
           description: >-
             For event-based feature entitlements, the period over which usage is
-            tracked
+            tracked. Deprecated for credit-based entitlements, whose period is
+            not tied to the credit grant; use credit_reset_at instead
           nullable: true
         metric_reset_at:
           type: string
           description: >-
             For event-based feature entitlements, when the usage period will
-            reset
+            reset. Not meaningful for credit-based entitlements, whose period is
+            not tied to the credit grant; use credit_reset_at instead
           format: date-time
           nullable: true
         month_reset:
@@ -22089,7 +22152,8 @@ components:
           description: >-
             For event-based feature entitlements that have a monthly period,
             whether that monthly reset is based on the calendar month or a
-            billing cycle
+            billing cycle. Deprecated for credit-based entitlements, whose
+            period is not tied to the credit grant; use credit_reset_at instead
           nullable: true
         quantity_rates:
           additionalProperties:
@@ -22112,7 +22176,9 @@ components:
           type: integer
           description: >-
             If the company has a numeric entitlement for this feature, the
-            current usage amount
+            current usage amount. Deprecated for credit-based entitlements,
+            where it counts events over metric_period rather than credits; use
+            credit_used instead
           format: int64
           nullable: true
         value_type:
