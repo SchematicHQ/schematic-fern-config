@@ -5972,6 +5972,19 @@ components:
         - provider_type
         - status
       title: CheckoutSubscription
+    ChildFeatureUsageResponseData:
+      type: object
+      properties:
+        company:
+          $ref: '#/components/schemas/CompanySummaryResponseData'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureUsageResponseData'
+          maxItems: 1000
+      required:
+        - features
+      title: ChildFeatureUsageResponseData
     ClaimStripeSandboxKeysRequestBody:
       type: object
       properties:
@@ -7878,6 +7891,45 @@ components:
         - is_initial
         - cancel_at_period_end
       title: CompanySubscriptionResponseData
+    CompanySummaryResponseData:
+      type: object
+      properties:
+        company_type:
+          type: string
+          description: A label for the kind of company this is, such as account or store.
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        id:
+          type: string
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/EntityKeyDetailResponseData'
+          maxItems: 1000
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+        name:
+          type: string
+        parent_id:
+          type: string
+          description: >-
+            The ID of the company this company belongs to. Null when it has no
+            parent.
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - created_at
+        - id
+        - keys
+        - name
+        - updated_at
+      title: CompanySummaryResponseData
     CompanyTaxIDView:
       type: object
       properties:
@@ -38513,6 +38565,220 @@ paths:
                   - data
                   - params
                 title: ListFeatureUsageResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /feature-usage-by-children:
+    get:
+      operationId: listFeatureUsageByChildren
+      summary: List feature usage by children
+      tags:
+        - entitlements
+      parameters:
+        - name: feature_ids
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+            maxItems: 100
+        - name: parent_id
+          in: query
+          description: >-
+            The parent company whose children to list usage for (starts with
+            comp_)
+          required: true
+          schema:
+            type: string
+            description: >-
+              The parent company whose children to list usage for (starts with
+              comp_)
+        - name: q
+          in: query
+          description: Search for features by name
+          schema:
+            type: string
+            description: Search for features by name
+            maxLength: 512
+        - name: limit
+          in: query
+          description: Page limit (default 100)
+          schema:
+            type: integer
+            description: Page limit (default 100)
+            format: int64
+            example: '100'
+            maximum: 250
+            minimum: 0
+        - name: offset
+          in: query
+          description: Page offset (default 0)
+          schema:
+            type: integer
+            description: Page offset (default 0)
+            format: int64
+            example: '0'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChildFeatureUsageResponseData'
+                    title: ListFeatureUsageByChildrenResponseData
+                    maxItems: 250
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      feature_ids:
+                        type: array
+                        items:
+                          type: string
+                        maxItems: 100
+                      limit:
+                        type: integer
+                        description: Page limit (default 100)
+                        format: int64
+                        example: '100'
+                        maximum: 250
+                        minimum: 0
+                      offset:
+                        type: integer
+                        description: Page offset (default 0)
+                        format: int64
+                        example: '0'
+                      parent_id:
+                        type: string
+                        description: >-
+                          The parent company whose children to list usage for
+                          (starts with comp_)
+                      q:
+                        type: string
+                        description: Search for features by name
+                        maxLength: 512
+                    title: ListFeatureUsageByChildrenParams
+                required:
+                  - data
+                  - params
+                title: ListFeatureUsageByChildrenResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /feature-usage-by-children/count:
+    get:
+      operationId: countFeatureUsageByChildren
+      summary: Count feature usage by children
+      tags:
+        - entitlements
+      parameters:
+        - name: feature_ids
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+            maxItems: 100
+        - name: parent_id
+          in: query
+          description: >-
+            The parent company whose children to list usage for (starts with
+            comp_)
+          required: true
+          schema:
+            type: string
+            description: >-
+              The parent company whose children to list usage for (starts with
+              comp_)
+        - name: q
+          in: query
+          description: Search for features by name
+          schema:
+            type: string
+            description: Search for features by name
+            maxLength: 512
+        - name: limit
+          in: query
+          description: Page limit (default 100)
+          schema:
+            type: integer
+            description: Page limit (default 100)
+            format: int64
+            example: '100'
+            maximum: 250
+            minimum: 0
+        - name: offset
+          in: query
+          description: Page offset (default 0)
+          schema:
+            type: integer
+            description: Page offset (default 0)
+            format: int64
+            example: '0'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CountResponse'
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      feature_ids:
+                        type: array
+                        items:
+                          type: string
+                        maxItems: 100
+                      limit:
+                        type: integer
+                        description: Page limit (default 100)
+                        format: int64
+                        example: '100'
+                        maximum: 250
+                        minimum: 0
+                      offset:
+                        type: integer
+                        description: Page offset (default 0)
+                        format: int64
+                        example: '0'
+                      parent_id:
+                        type: string
+                        description: >-
+                          The parent company whose children to list usage for
+                          (starts with comp_)
+                      q:
+                        type: string
+                        description: Search for features by name
+                        maxLength: 512
+                    title: CountFeatureUsageByChildrenParams
+                required:
+                  - data
+                  - params
+                title: CountFeatureUsageByChildrenResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
