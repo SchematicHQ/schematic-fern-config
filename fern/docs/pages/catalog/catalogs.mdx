@@ -56,6 +56,8 @@ An enterprise tier often has negotiated pricing that you do not publish, but you
 ![The Custom checkbox on a Live Plan and the Custom Plan Rules panel](../../assets/images/catalog/custom-plans.png)
 ![A pricing table showing "Talk to us" in place of a price](../../assets/images/catalog/custom-plans-2.png)
 
+Schematic bills the plan at its prices, but the catalog returns it without them. `GET /public/catalog`, `GET /public/catalogs/:catalog_id`, and the company's catalog view return the plan with `custom: true`, its `custom_plan_cta`, and null in `monthly_price`, `quarterly_price`, `yearly_price`, and `one_time_price`. Each `currency_prices` entry keeps its `currency` with null prices, and the plan's entitlements carry no metered or per-currency prices. `available_periods` still lists every period the plan is offered in. The legacy `GET /public/plans` also returns the plan without its `billing_product` or its entitlements' usage-based products. On a pricing page you build yourself, show `custom_plan_cta.price_text` for this plan, and read the price of a company already on it from the company rather than from the catalog.
+
 This is different from a [custom plan](/catalog/custom-plans), which is a plan scoped to a single company and never offered in checkout.
 
 <Info>
