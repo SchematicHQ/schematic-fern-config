@@ -56,15 +56,67 @@ Most rows keep the server's row on `source`, so a component that needs a field t
 
 ### Pricing table
 
-Selection state such as the period toggle stays in your component; `derivePricingTable` takes the selection and returns what the catalog offers. `periods` lists the periods the catalog prices, months before quarters before years, and `currencies` the currencies, lowercase. `period` and `currency` are the ones you asked for when the catalog offers them, else the subscription's period and the catalog's default currency, else the first; `period` is `null` when nothing recurs. Pass `company` from `useCompany` when signed in, so the current plan is current only in the period it bills in and the table opens on that period.
+`derivePricingTable` turns the catalog into the cards a pricing table shows. Your component keeps the selection state, such as the period toggle, and passes it in. When a user is signed in, also pass `company` from `useCompany`, so the table opens on the period the company's plan bills in and marks that plan as current.
 
-`plans` and `addOns` hold a card each, priced in that period and currency. A card with prices but none in the currency is left out, and a recurring one with none in the period; a one-time add-on is priced once. `price` is `{ kind: "amount", amount, period }`, `{ kind: "usageBased" }` for a plan priced at zero with a priced feature, `{ kind: "free" }` with `showZeroPriceAsFree`, or `{ kind: "custom", text }` for a plan the catalog sells by quote, where `text` is the catalog's price text or `null`. `custom` holds that plan's `priceText`, `ctaText`, and `ctaUrl`, and is `null` on every other card. `priceId` is the price the card shows, for a checkout. `credits` lists the included credits the catalog shows, one line per credit; a credit granted per license and to the company outright reads as the per-license line with the company's share in `plus`. `savings` holds what the company's current plan saves by period against paying monthly, as a formatted percentage, and is empty in the public catalog. `entitlements` gives each feature a `text` with a `kind` of `name`, `unlimited`, `units`, `perUnit`, `perUse`, or `upTo`, a `detail` of `overage`, `tiered`, or `null`, its `tiers`, and its `hardLimit`.
+#### Period and currency
 
-`action` is `null` in the public catalog. In the company's view it is one of `current`; `choose` with `upgrade` for a plan above the current one; `remove` or `change` for a held add-on; `overLimit` with the `violations`; `downgradeBlocked` with the account's `text` and `url`; or `unavailable` when the company cannot check out. `active` marks the company's plan in the period shown, and `trialDaysLeft` counts down its trial. `customPlan` is the catalog's custom-plan call to action, with `priceText`, `ctaText`, and `ctaUrl`, or `null`.
+| Field | What it holds |
+| --- | --- |
+| `periods` | The periods the catalog prices, in month, quarter, year order. Empty when nothing recurs. |
+| `currencies` | The currencies the catalog prices, in lowercase. |
+| `period` | The period the cards are priced in, or `null` when nothing recurs. |
+| `currency` | The currency the cards are priced in. |
+
+`period` and `currency` are the values you passed, as long as the catalog offers them. Otherwise `period` falls back to the subscription's period and `currency` to the catalog's default currency. If those aren't offered either, each falls back to the first entry in its list.
+
+When `company` has a subscription, `currency` is always the subscription's currency, even if you passed a different one, and `currencies` contains only that currency. A subscription can't change currency, so the table offers no other.
+
+#### Cards
+
+`plans` and `addOns` each hold one card per plan or add-on, priced in the selected period and currency. A card that has prices, but none in the selected currency, is left out. So is a recurring card with no price in the selected period. A one-time add-on has a single price and appears in every period.
+
+| Field | What it holds |
+| --- | --- |
+| `price` | What the card costs. See the table below. |
+| `priceId` | The ID of the price the card shows, to pass to checkout. |
+| `credits` | One line for each included credit the catalog shows. When a plan grants a credit both per license and to the company outright, the line shows the per-license grant and puts the company's share in `plus`. |
+| `entitlements` | One row per feature, with a `text` whose `kind` is `name`, `unlimited`, `units`, `perUnit`, `perUse`, or `upTo`, a `detail` of `overage`, `tiered`, or `null`, the feature's `tiers`, and its `hardLimit`. |
+| `custom` | The `priceText`, `ctaText`, and `ctaUrl` of a plan the catalog sells by quote. `null` on every other card. |
+| `action` | What the card's button does. `null` in the public catalog. See the table below. |
+| `active` | `true` on the company's plan when the table shows the period that plan bills in. |
+
+`price` takes one of four shapes:
+
+| `price` | When |
+| --- | --- |
+| `{ kind: "amount", amount, period }` | The card has a price in the selected period and currency. `period` is `null` for a one-time add-on. |
+| `{ kind: "usageBased" }` | A plan priced at zero that has a priced feature. |
+| `{ kind: "free" }` | A plan priced at zero, when you pass `showZeroPriceAsFree`. |
+| `{ kind: "custom", text }` | A plan the catalog sells by quote. `text` is the catalog's price text, or `null`. |
+
+In the company's view, `action` is one of these:
+
+| `action` | When |
+| --- | --- |
+| `current` | The company's plan, in the period it bills in. |
+| `choose` | Any other plan. `upgrade` is `true` for a plan above the current one. |
+| `remove` | An add-on the company holds. |
+| `change` | An add-on the company holds in a different period. |
+| `overLimit` | The company's usage is over a limit this plan would set. The `violations` list each one. |
+| `downgradeBlocked` | Your account doesn't allow this downgrade in self-service. `text` and `url` come from your account's settings. |
+| `unavailable` | The company can't check out. |
+
+#### Company details
+
+| Field | What it holds |
+| --- | --- |
+| `savings` | What the company's plan saves over paying monthly, by period, as a formatted percentage such as "16.67%". Empty in the public catalog and when the current plan has no monthly price. |
+| `trialDaysLeft` | The days left in the company's trial, as a `count` and a `days` label, or `null` without a trial. |
+| `customPlan` | The catalog's custom-plan call to action, with `priceText`, `ctaText`, and `ctaUrl`, or `null`. |
 
 ### Checkout
 
-`deriveCheckout` turns the catalog, the cart and the checkout the server last priced into what the [Checkout dialog](/components/drop-in/checkout) shows: the plan and add-on rows with their standing, the quantity, bundle and auto top-up rows, and the summary's lines and totals from `checkout.priceSnapshot`. The cart is its own small model: `initialCart({ catalog, company, config })` builds it from what the company holds and a `CheckoutConfig`, `cartReducer` applies each choice, and `checkoutSelections(cart, catalog, company)` turns it into the `CheckoutSelections` that `useCheckout().setSelections` writes, picking the price ids for the period and currency. `planSteps` derives the steps the cart has, and `stepOfProblem(problem, { cart, catalog })` names the step that can fix a problem, which is how a refused finalize lands the customer in the right place. `lines` are the cart's rows at the catalog's prices, the plan, each quantity bought ahead at its unit price, the add-ons and the bundles, and `totals` the snapshot's figures formatted, so a summary can show what makes up the total the server priced. The `autoTopups` rows name the credit and price one top-up on `costText`, which the catalog's own `autoTopups` do not. [Checkout API](/components/build-your-own/checkout-api) describes the resource these write to.
+`deriveCheckout` turns the catalog, the cart and the checkout the server last priced into what the [Checkout dialog](/components/drop-in/checkout) shows: the plan and add-on rows with their standing, the quantity, bundle and auto top-up rows, and the summary's lines and totals from `checkout.priceSnapshot`. The cart is its own small model: `initialCart({ catalog, company, config })` builds it from what the company holds and a `CheckoutConfig`, `cartReducer` applies each choice, and `checkoutSelections(cart, catalog, company)` turns it into the `CheckoutSelections` that `useCheckout().setSelections` writes, picking the price ids for the period and currency. `plans` lists only the plans priced in the cart's currency, which is the subscription's currency for a company that has one. `planSteps` derives the steps the cart has, and `stepOfProblem(problem, { cart, catalog })` names the step that can fix a problem, which is how a refused finalize lands the customer in the right place. `lines` are the cart's rows at the catalog's prices, the plan, each quantity bought ahead at its unit price, the add-ons and the bundles, and `totals` the snapshot's figures formatted, so a summary can show what makes up the total the server priced. The `autoTopups` rows name the credit and price one top-up on `costText`, which the catalog's own `autoTopups` do not. [Checkout API](/components/build-your-own/checkout-api) describes the resource these write to.
 
 ### Upcoming bill
 
