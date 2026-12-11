@@ -60,9 +60,19 @@ The forecast takes the mean usage over the last seven days, today's so far inclu
 | The balance lasts past the renewal | "At this rate you have enough until the **Aug 31** reset." |
 | The credit doesn't renew | "At this rate you run out around **Sep 10**." |
 | The balance is at zero | "None left." in the warning color, with "Add credits" |
-| A credit billed in arrears is below zero | "None left. 450 extra AI credits used." in the warning color, with "Add credits" |
+| The balance is below zero with overage still owed | "None left. 146 extra AI credits used." in the warning color, with "Add credits" |
 
-With no usage in the last seven days there is no forecast and no caption. A window with no usage at all reads "No usage this period". A credit billed in arrears whose balance has gone below zero also gets a dotted zero line across the chart.
+A credit billed in arrears reads the company's overage setting as it is now. While overages are on, the forecast runs down to the overage limit below zero instead of to zero, the limit is dashed in red across the chart, and the caption reads one of these:
+
+| When | Caption |
+| --- | --- |
+| The balance is above zero | "At this rate you reach your overage limit on **Sep 2**." |
+| Extra usage is under way | "170 extra AI credits used · $3.40. At this rate you reach your overage limit on **Aug 22**.", in the warning color from 80% of the limit |
+| The limit is reached | "200 extra AI credits used · $4.00. Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid." in red, with "Add credits" |
+
+With no overage limit there is no forecast. When the company has turned overages off, usage stops at zero: a credit above zero reads as one billed up front, and one below zero reads "None left. 146 extra AI credits used · $2.92, still billed." A step where an invoice paid overage off is labelled "Invoice paid", or "Forgiven" when it was written off.
+
+With no usage in the last seven days there is no forecast and no caption. A window with no usage at all reads "No usage this period". A balance below zero also gets a dotted zero line across the chart.
 
 Past today, a dotted line follows the forecast and the axis runs on to the day it lands on, in red when that comes before the renewal. The axis reaches at most seven days past today, or as many days as are already plotted when that is more, and ends on its last day when the forecast lands later. "Add credits" shows only with `onAddCredits` or `addCreditsUrl`.
 
@@ -110,6 +120,16 @@ Every word the card renders resolves through `strings` on the component, then on
 | `creditBurndownForecastAfterReset` | `At this rate you have enough until the {{reset}} reset.` |
 | `creditBurndownDepleted` | None left. |
 | `creditBurndownPastZero` | `None left. {{amount}} extra {{units}} used.` |
+| `creditBurndownExtraUsed` | `{{amount}} extra {{units}} used.` |
+| `creditBurndownExtraUsedMoney` | `{{amount}} extra {{units}} used · {{money}}.` |
+| `creditBurndownExtraBilled` | `None left. {{amount}} extra {{units}} used, still billed.` |
+| `creditBurndownExtraBilledMoney` | `None left. {{amount}} extra {{units}} used · {{money}}, still billed.` |
+| `creditBurndownForecastLimit` | `At this rate you reach your overage limit on {{date}}.` |
+| `creditBurndownOverageBlocked` | Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid. |
+| `creditBurndownOverageBlockedLocked` | Limit reached. Extra usage is paused until your invoice for it is paid. |
+| `creditBurndownOverageLimit` | `Overage limit {{limit}}` |
+| `creditBurndownInvoicePaid` | Invoice paid |
+| `creditBurndownForgiven` | Forgiven |
 | `creditBurndownAddCredits` | Add credits |
 | `creditBurndownFeatureUsed` | `{{used}} of {{limit}} used.` |
 | `creditBurndownFeatureUsedUnlimited` | `{{used}} used.` |
