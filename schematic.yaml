@@ -24243,6 +24243,20 @@ components:
       required:
         - rules
       title: UpdateFlagRulesRequestBody
+    UpdateInvoicePaymentOptionsRequestBody:
+      type: object
+      properties:
+        collector:
+          allOf:
+            - $ref: '#/components/schemas/Collector'
+          description: >-
+            Who collects the invoice: external, when you collect it yourself, or
+            stripe_payments, which lets the customer pay by card from the
+            invoice page and charges the card on the billing profile when there
+            is one.
+      required:
+        - collector
+      title: UpdateInvoicePaymentOptionsRequestBody
     UpdateOnboardingStateRequestBody:
       type: object
       properties:
@@ -42557,6 +42571,53 @@ paths:
                   - data
                   - params
                 title: MarkBillingInvoicePaidResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /invoices/{invoice_id}/payment-options:
+    post:
+      operationId: updateInvoicePaymentOptions
+      summary: Update invoice payment options
+      tags:
+        - billing
+      parameters:
+        - name: invoice_id
+          in: path
+          description: invoice_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInvoicePaymentOptionsRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BillingInvoiceDetailResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: UpdateInvoicePaymentOptionsParams
+                required:
+                  - data
+                  - params
+                title: UpdateInvoicePaymentOptionsResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
