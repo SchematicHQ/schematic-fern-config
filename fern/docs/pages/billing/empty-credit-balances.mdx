@@ -90,13 +90,33 @@ What happens next depends on the invoice:
 
 The overdraft limit is a floor on the balance, not an allowance per window. It does not reset when an invoice window rolls over, so a company that reaches it stays blocked until its invoice is paid or voided, or until new credits arrive. Set one when you want a ceiling on how much unpaid usage a single account can build up between invoices.
 
+![A bill-in-arrears grant with a 5,000-credit default and companies allowed to choose up to 20,000](../../assets/images/billing/billing-overdraft-company-limit-grant.png)
+
 A company's limit starts at the plan's Overdraft Limit, and three settings change it for one company, so two companies on the same plan can be held to different limits:
 
-- A company on a grant with **Let companies set their own limit** chooses its own limit through the [Overage Limit component](/components/drop-in/overage-limit) or the company billing API, up to the **Maximum Limit**, and can return to the plan's default. Lowering the maximum later holds a company's limit to it, and unchecking the box puts every company back on the plan's default.
-- You cap one company: on the company's **Credits** tab, under **When Credits Run Out**, click **Edit** on the credit's row and choose **Cap this company**. A cap only ever lowers the limit, so the company gets the lower of the cap and the limit it would have otherwise, and a company that sets its own limit can choose up to the cap. **Don't cap this company** removes it.
+- A company on a grant with **Let companies set their own limit** chooses its own limit through the [Overage Limit component](/components/drop-in/overage-limit), or through your own UI built on the [`useOverageLimit` hook](/components/drop-in/overage-limit#build-it-yourself), up to the **Maximum Limit**, and can return to the plan's default. Lowering the maximum later holds a company's limit to it. Unchecking the box puts every company back on the plan's default, and checking it again restores the limits companies chose.
+- You cap one company: on the company's **Credits** tab, under **When Credits Run Out**, click **Edit** on the credit's row and choose **Cap this company**. A cap only ever lowers the limit, so the company gets the lower of the cap and the limit it would have otherwise, and a company that sets its own limit can choose up to the cap. **Don't cap this company** removes it. A cap applies whether or not the grant lets companies set their own limit.
 - A company's contract can carry its own overdraft limit, set under **Edit Contract** on the company's **Billing** tab for a contract Schematic bills. It is money in the contract's currency, shared by every credit the company is billed in arrears for in that currency, each priced at its own rate. Where the contract leaves less room than a credit's own limit, the credit's limit in force is its debt plus that room, so it moves as the company uses any of those credits. Paying the invoice restores the room.
 
 The Overage Limit component tells the company which of these set its limit, such as "set by your contract".
+
+Schematic keeps a company's own limit and your cap per company and credit, not per plan, so both follow the company through an upgrade or downgrade. They apply on any plan whose grant bills that credit in arrears, with the company's own limit applying only where the grant has **Let companies set their own limit** checked.
+
+A limit set below what the company already owes blocks further usage of that credit right away. What it already owes is still invoiced.
+
+On the company's **Credits** tab, **When Credits Run Out** lists each credit its plan bills in arrears, with the postpaid rate, the limit in force, and how far below zero the balance is now. The line under the limit says which setting produced it:
+
+| Label | Where the limit comes from |
+| --- | --- |
+| Plan default | The grant's Overdraft Limit |
+| Set by the company | A limit the company chose |
+| Held to the plan's maximum | A limit the company chose above the grant's Maximum Limit, held to the maximum |
+| Capped for this company | Your cap |
+| Held to the company's contract | The contract's overdraft limit, which leaves less room than the others |
+
+![When Credits Run Out on a company's Credits tab, with the plan's default limit in force](../../assets/images/billing/billing-overdraft-company-limit-credits-tab.png)
+
+![The Overdraft Limit dialog capping one company at 2,000 credits](../../assets/images/billing/billing-overdraft-company-limit-cap-dialog.png)
 
 ### Turning billing in arrears off
 
@@ -150,7 +170,7 @@ The policy is not a single field in the API. The dashboard writes two fields on 
 | Invoice On | `arrears_anchor` | `billing_period_start` or `month_end` |
 | Overdraft Limit | `overdraft_limit` | Credits, greater than 0. Omit for no limit |
 | Let companies set their own limit | `overdraft_user_controlled` | Boolean. `overdraft_limit` is then the default for a company that has not chosen one |
-| Maximum Limit | `overdraft_max_limit` | Credits, greater than 0, at least `overdraft_limit` when companies set their own. Omit for no maximum |
+| Maximum Limit | `overdraft_max_limit` | Credits, greater than 0. When companies set their own, it needs an `overdraft_limit` no higher than it. Omit for no maximum |
 | Let companies turn off billing in arrears | `postpaid_user_controlled` | Boolean |
 
 Plan compatibility for a bundle is `compatible_plan_ids` on the [credit bundle](/api-reference/billing-credits/update-credit-bundle-details). An empty list makes the bundle available on every plan.
