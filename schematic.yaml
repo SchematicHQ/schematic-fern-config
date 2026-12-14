@@ -22386,6 +22386,29 @@ components:
         - key
         - value
       title: RulesengineWarningTier
+    RunIntegrationPartialRequestBody:
+      type: object
+      properties:
+        resource_types:
+          type: array
+          description: >-
+            The resource types to import, such as products, customers or
+            subscriptions.
+          items:
+            type: string
+          maxItems: 20
+          minItems: 1
+        since:
+          type: string
+          description: >-
+            Import only records updated on or after this time. Zuora applies it
+            to accounts and subscriptions; other integrations and catalogs
+            ignore it. When omitted, everything is imported.
+          format: date-time
+          nullable: true
+      required:
+        - resource_types
+      title: RunIntegrationPartialRequestBody
     SaveCompanyCreditOverdraftRequestBody:
       type: object
       properties:
@@ -41303,6 +41326,53 @@ paths:
                   - data
                   - params
                 title: RunIntegrationResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /integration/start/{integration_id}/partial:
+    post:
+      operationId: runIntegrationPartial
+      summary: Run integration partial
+      tags:
+        - integrationsapi
+      parameters:
+        - name: integration_id
+          in: path
+          description: integration_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunIntegrationPartialRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/IntegrationsResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: RunIntegrationPartialParams
+                required:
+                  - data
+                  - params
+                title: RunIntegrationPartialResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
