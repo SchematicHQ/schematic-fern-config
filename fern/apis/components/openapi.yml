@@ -3926,6 +3926,124 @@ components:
         - limit_source
         - postpaid_enabled
       title: CompanyCreditOverdraftResponseData
+    CompanyCreditUsageHistoryDayResponseData:
+      type: object
+      properties:
+        balance:
+          type: number
+          description: The balance at the end of the UTC day.
+          format: double
+        by_feature:
+          type: array
+          description: The day's consumption split by the feature that drew it.
+          items:
+            $ref: '#/components/schemas/CompanyCreditUsageHistoryFeatureResponseData'
+          maxItems: 1000
+        consumed:
+          type: number
+          description: Credits consumed during the day.
+          format: double
+        date:
+          type: string
+          description: The start of the UTC day.
+          format: date-time
+      required:
+        - balance
+        - by_feature
+        - consumed
+        - date
+      title: CompanyCreditUsageHistoryDayResponseData
+    CompanyCreditUsageHistoryEventResponseData:
+      type: object
+      properties:
+        amount:
+          type: number
+          description: Positive for a grant, negative for a zero-out.
+          format: double
+        event_at:
+          type: string
+          format: date-time
+        grant_reason:
+          allOf:
+            - $ref: '#/components/schemas/BillingCreditGrantReason'
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/CreditEventType'
+        zeroed_out_reason:
+          allOf:
+            - $ref: '#/components/schemas/BillingCreditGrantZeroedOutReason'
+          nullable: true
+      required:
+        - amount
+        - event_at
+        - kind
+      title: CompanyCreditUsageHistoryEventResponseData
+    CompanyCreditUsageHistoryFeatureResponseData:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        feature_id:
+          type: string
+        feature_name:
+          type: string
+      required:
+        - amount
+        - feature_id
+        - feature_name
+      title: CompanyCreditUsageHistoryFeatureResponseData
+    CompanyCreditUsageHistoryResponseData:
+      type: object
+      properties:
+        credit_id:
+          type: string
+        days:
+          type: array
+          description: One entry per UTC day from start_time to end_time, oldest first.
+          items:
+            $ref: '#/components/schemas/CompanyCreditUsageHistoryDayResponseData'
+          maxItems: 400
+        end_time:
+          type: string
+          description: The time of the request.
+          format: date-time
+        events:
+          type: array
+          description: >-
+            The grants and zero-outs that moved the balance in the window,
+            oldest first.
+          items:
+            $ref: '#/components/schemas/CompanyCreditUsageHistoryEventResponseData'
+          maxItems: 10000
+        external:
+          type: boolean
+          description: >-
+            The credit's ledger lives with an external billing provider, so
+            there is no history to chart and days is empty.
+        opening_balance:
+          type: number
+          description: The balance at the start of the first day.
+          format: double
+        resets_at:
+          type: string
+          description: >-
+            The earliest refresh among the credit's live grants that renew; null
+            when none renews.
+          format: date-time
+          nullable: true
+        start_time:
+          type: string
+          format: date-time
+      required:
+        - credit_id
+        - days
+        - end_time
+        - events
+        - external
+        - opening_balance
+        - start_time
+      title: CompanyCreditUsageHistoryResponseData
     CompanyCreditUserUsageResponseData:
       type: object
       properties:
@@ -4253,6 +4371,62 @@ components:
         - period
         - value
       title: CompanyEventPeriodMetricsResponseData
+    CompanyFeatureUsageHistoryDayResponseData:
+      type: object
+      properties:
+        date:
+          type: string
+          description: The start of the UTC day.
+          format: date-time
+        period_to_date:
+          type: integer
+          description: >-
+            Usage so far in the metric period the day falls in, at the end of
+            the day. In the current period, today's value is the usage counted
+            toward the limit.
+          format: int64
+        usage:
+          type: integer
+          description: Usage during the day.
+          format: int64
+      required:
+        - date
+        - period_to_date
+        - usage
+      title: CompanyFeatureUsageHistoryDayResponseData
+    CompanyFeatureUsageHistoryResponseData:
+      type: object
+      properties:
+        days:
+          type: array
+          description: >-
+            One entry per UTC day from start_time to the time of the request,
+            oldest first.
+          items:
+            $ref: '#/components/schemas/CompanyFeatureUsageHistoryDayResponseData'
+          maxItems: 400
+        end_time:
+          type: string
+          description: >-
+            The end of the window. For the billing period this is when the
+            metric period resets, which can be in the future.
+          format: date-time
+        feature_id:
+          type: string
+        limit:
+          type: integer
+          description: The company's allocation of the feature; null when it is unlimited.
+          format: int64
+          nullable: true
+        start_time:
+          type: string
+          format: date-time
+      required:
+        - days
+        - end_time
+        - feature_id
+        - start_time
+      title: CompanyFeatureUsageHistoryResponseData
     CompanyFeatureUsageListResponseData:
       type: object
       properties:
@@ -6023,6 +6197,16 @@ components:
       required:
         - currency
       title: CreditCurrencyPriceResponseData
+    CreditEventType:
+      type: string
+      enum:
+        - adjustment
+        - charge
+        - grant
+        - settlement
+        - transfer
+        - usage
+        - zero_out
     CreditGrantDetail:
       type: object
       properties:
@@ -10136,6 +10320,12 @@ components:
         - feature_id
         - value_type
       title: UsageBasedEntitlementResponseData
+    UsageHistoryPeriod:
+      type: string
+      enum:
+        - billing
+        - 30d
+        - 7d
     UserCreditUsageResponseData:
       type: object
       properties:
@@ -11207,6 +11397,76 @@ paths:
       x-fern-audiences:
         - public
       x-fern-sdk-group-name: company
+  /company/credits/{credit_id}/history:
+    get:
+      operationId: getCompanyCreditUsageHistory
+      summary: Get credit usage history
+      description: >-
+        The credit's balance and consumption by feature for each UTC day of the
+        period, with the grants and expiries that moved the balance.
+      tags:
+        - checkoutexternal
+      parameters:
+        - name: credit_id
+          in: path
+          description: credit_id
+          required: true
+          schema:
+            type: string
+        - name: period
+          in: query
+          description: >-
+            The window to chart. billing (the default) is the current period:
+            the span of a credit's live grants, or the last 30 days when it has
+            none, or a feature's metric period. 30d and 7d are the last 30 or 7
+            UTC days, today included.
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/UsageHistoryPeriod'
+            description: >-
+              The window to chart. billing (the default) is the current period:
+              the span of a credit's live grants, or the last 30 days when it
+              has none, or a feature's metric period. 30d and 7d are the last 30
+              or 7 UTC days, today included.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyCreditUsageHistoryResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      period:
+                        allOf:
+                          - $ref: '#/components/schemas/UsageHistoryPeriod'
+                        description: >-
+                          The window to chart. billing (the default) is the
+                          current period: the span of a credit's live grants, or
+                          the last 30 days when it has none, or a feature's
+                          metric period. 30d and 7d are the last 30 or 7 UTC
+                          days, today included.
+                    title: GetCompanyCreditUsageHistoryParams
+                required:
+                  - data
+                  - params
+                title: GetCompanyCreditUsageHistoryResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-fern-audiences:
+        - public
+      x-fern-sdk-group-name: company
   /company/credits/{credit_id}/overdraft:
     put:
       operationId: updateCompanyCreditOverdraft
@@ -11847,6 +12107,77 @@ paths:
                   - data
                   - params
                 title: GetCompanyFeatureUsageResponse
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+      x-fern-audiences:
+        - public
+      x-fern-sdk-group-name: company
+  /company/usage/{feature_id}/history:
+    get:
+      operationId: getCompanyFeatureUsageHistory
+      summary: Get feature usage history
+      description: >-
+        The feature's usage for each UTC day of the period, beside the company's
+        limit.
+      tags:
+        - checkoutexternal
+      parameters:
+        - name: feature_id
+          in: path
+          description: feature_id
+          required: true
+          schema:
+            type: string
+        - name: period
+          in: query
+          description: >-
+            The window to chart. billing (the default) is the current period:
+            the span of a credit's live grants, or the last 30 days when it has
+            none, or a feature's metric period. 30d and 7d are the last 30 or 7
+            UTC days, today included.
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/UsageHistoryPeriod'
+            description: >-
+              The window to chart. billing (the default) is the current period:
+              the span of a credit's live grants, or the last 30 days when it
+              has none, or a feature's metric period. 30d and 7d are the last 30
+              or 7 UTC days, today included.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: >-
+                      #/components/schemas/CompanyFeatureUsageHistoryResponseData
+                  params:
+                    type: object
+                    description: Input parameters
+                    properties:
+                      period:
+                        allOf:
+                          - $ref: '#/components/schemas/UsageHistoryPeriod'
+                        description: >-
+                          The window to chart. billing (the default) is the
+                          current period: the span of a credit's live grants, or
+                          the last 30 days when it has none, or a feature's
+                          metric period. 30d and 7d are the last 30 or 7 UTC
+                          days, today included.
+                    title: GetCompanyFeatureUsageHistoryParams
+                required:
+                  - data
+                  - params
+                title: GetCompanyFeatureUsageHistoryResponse
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
