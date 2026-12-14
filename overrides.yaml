@@ -59,32 +59,6 @@ paths:
       summary: Delete credit bundle
       x-fern-audiences:
         - public
-  /billing/credits/company-overdraft:
-    get:
-      summary: List company overdraft limits
-      description: >-
-        One row per credit the company's plan bills in arrears: the overdraft
-        limit in force and its `limit_source`, the plan's default and maximum,
-        the limit the company set itself, and your cap.
-      x-fern-audiences:
-        - public
-    post:
-      summary: Cap a company's overdraft limit
-      description: >-
-        Sets your cap on one company's overdraft limit for a credit, turns
-        billing in arrears off or on for the company, or both. A cap only ever
-        lowers the limit, and applies whether or not the plan lets companies
-        set their own.
-      x-fern-audiences:
-        - public
-  /billing/credits/company-overdraft/{company_id}/{credit_id}:
-    delete:
-      summary: Remove a company's overdraft cap
-      description: >-
-        Removes your cap on the company's overdraft limit for the credit. A
-        limit the company set itself stays in place.
-      x-fern-audiences:
-        - public
   /billing/credits/grants/company:
     post:
       summary: Grant credits to company
