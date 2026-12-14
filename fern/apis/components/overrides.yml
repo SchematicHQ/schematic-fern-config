@@ -177,7 +177,31 @@ paths:
   /company/credits:
     get:
       summary: List credit balances
-      description: The company's credit balances, with what each grant holds and what is purchasable.
+      description: >-
+        The company's credit balances, with what each grant holds and what is
+        purchasable. A credit the company's plan bills in arrears carries an
+        `overdraft` object: the limit in force and who set it, the plan's
+        default and maximum, the company's own limit, and whether the company
+        may change it.
+      x-fern-audiences:
+        - public
+  /company/credits/{credit_id}/overdraft:
+    put:
+      summary: Set the overage limit
+      description: >-
+        Sets the company's own overdraft limit for a credit its plan bills in
+        arrears, turns billing in arrears off or on, or both. Send
+        `overdraft_limit`, `postpaid_enabled`, or both. A limit needs the plan's
+        credit grant to let companies set their own and can't be higher than
+        `max_limit`; turning billing in arrears off needs `can_disable_postpaid`.
+        Answers with the credit's `overdraft` as it now stands.
+      x-fern-audiences:
+        - public
+    delete:
+      summary: Reset the overage limit
+      description: >-
+        Clears the company's own overdraft limit for the credit, so the plan's
+        default applies again. A cap you set for the company stays in place.
       x-fern-audiences:
         - public
   /company/credits/{credit_id}/users:
