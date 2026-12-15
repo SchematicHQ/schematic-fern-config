@@ -243,7 +243,9 @@ A credit's history:
 | `openingBalance` | The balance before the first day. |
 | `events` | The grants and zero-outs inside the window, each with `kind` (`grant` or `zero_out`), a signed `amount`, `eventAt`, and `grantReason` or `zeroedOutReason`. Transfers between grants are left out, as they leave the balance where it was. |
 | `resetsAt` | The earliest renewal among the credit's live grants that renew, or unset when none do. |
-| `external` | The credit's ledger lives with your billing provider, and `days` is empty. |
+| `recentDays` | The last seven days through today whatever the window, each with its closing `balance` and what was `consumed`. |
+| `firstActiveAt` | When the company was first granted the credit, live or not; unset when it never was. |
+| `external` | The credit's ledger lives with your billing provider, and `days` and `recentDays` are empty. |
 | `creditId`, `startTime`, `endTime` | The credit and the window. |
 
 A feature's history:
@@ -252,6 +254,8 @@ A feature's history:
 | --- | --- |
 | `days` | Each day's `usage`, and `periodToDate`, the metric period's running total, which restarts when a period does. Today's is the usage counted toward the limit. |
 | `limit` | The company's allocation, or unset when it is unlimited. |
+| `recentDays` | Each of the last seven days' `usage` through today, whatever the window. |
+| `firstActiveAt` | When the company first used the feature; unset when it never has. |
 | `featureId`, `startTime`, `endTime` | The feature and the window. |
 
 ## useUpcomingInvoice
