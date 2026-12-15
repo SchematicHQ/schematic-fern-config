@@ -37,6 +37,10 @@ paths:
       summary: Delete credit
       x-fern-audiences:
         - public
+  /billing/credits/balance-timeseries:
+    get:
+      x-fern-audiences:
+        - public
   /billing/credits/bundles:
     get:
       summary: List credit bundles
@@ -113,6 +117,14 @@ paths:
       summary: Delete plan credit grant
       x-fern-audiences:
         - public
+  /billing/credits/reservations:
+    post:
+      x-fern-audiences:
+        - public
+  /billing/credits/reservations/{reservation_id}/release:
+    put:
+      x-fern-audiences:
+        - public
   /companies:
     get:
       x-fern-audiences:
@@ -122,6 +134,14 @@ paths:
         - public
   /companies/{company_id}:
     delete:
+      x-fern-audiences:
+        - public
+  /companies/{company_id}/inference-cost:
+    get:
+      x-fern-audiences:
+        - public
+  /companies/{company_id}/inference-usage:
+    get:
       x-fern-audiences:
         - public
   /companies/delete:
@@ -251,8 +271,34 @@ paths:
     post:
       x-fern-audiences:
         - public
+  /flags/{key}/check-and-reserve:
+    post:
+      x-fern-audiences:
+        - public
   /flags/check:
     post:
+      x-fern-audiences:
+        - public
+  /inference-cost:
+    get:
+      x-fern-audiences:
+        - public
+  /inference-cost-rates:
+    get:
+      x-fern-audiences:
+        - public
+  /inference-rate-sheet:
+    get:
+      x-fern-audiences:
+        - public
+    post:
+      x-fern-audiences:
+        - public
+  /inference-rate-sheet/{inference_rate_sheet_id}:
+    put:
+      x-fern-audiences:
+        - public
+    delete:
       x-fern-audiences:
         - public
   /plan-entitlements:
