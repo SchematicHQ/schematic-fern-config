@@ -135,7 +135,14 @@ paths:
         refused with 409. The claim is not released when the charge fails, so
         read the checkout before trying again. When the charge needs the
         customer, as with 3-D Secure, the response carries
-        `confirm_payment_intent_client_secret` to confirm with Stripe.
+        `confirm_payment_intent_client_secret` to confirm with Stripe, and
+        `held_until` when the upgrade waits for that payment. When Plan
+        activation is Activate when paid, a declined card is refused with
+        402 and the `payment_declined` problem, and nothing changes. An upgrade
+        that applied with its charge unpaid answers 200 with `payment_failure`.
+      responses:
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
       x-fern-audiences:
         - public
   /checkout/tax-id:
