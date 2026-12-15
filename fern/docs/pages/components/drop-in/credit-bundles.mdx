@@ -45,7 +45,7 @@ Each row shows the bundle's name, the credits one purchase grants and when they 
 
 ## Buy
 
-The button opens the checkout of the nearest `CheckoutLauncherProvider` on its credits step, with the bundle staged and every step but checkout hidden. The cart keeps the company's current plan: a paid plan's subscription takes the bundle and nothing else changes, and a company on a free or unbilled plan pays for the bundle alone. A catalog that sells bundles in a quantity lets the customer change the count in checkout.
+The button opens the checkout of the nearest `CheckoutLauncherProvider` on its credits step, with the bundle staged and every step but checkout hidden. The bundle is billed on its own invoice, and the company's plan, along with any trial it is on, stays as it is. Leave `defaults.selection.planId` unset on that `CheckoutLauncherProvider`: a plan there goes into the cart, and a trialing company's trial ends with the purchase. A catalog that sells bundles in a quantity lets the customer change the count in checkout.
 
 Pass `onBuy` to send the customer somewhere else, such as your own checkout. Without a provider or `onBuy`, the button only logs a warning in development.
 
