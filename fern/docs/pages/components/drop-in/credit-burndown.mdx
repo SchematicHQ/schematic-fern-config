@@ -66,9 +66,10 @@ A credit billed in arrears reads the company's overage setting as it is now. Whi
 
 | When | Caption |
 | --- | --- |
-| The balance is above zero | "At this rate you reach your overage limit on **Sep 2**." |
+| The balance reaches the limit before the reset | "At this rate you reach your overage limit on **Sep 2**.", with "Add credits" |
+| The balance lasts past the reset | "At this rate you have enough until the **Aug 31** reset." |
 | Extra usage is under way | "170 extra AI credits used · $3.40. At this rate you reach your overage limit on **Aug 22**.", in the warning color from 80% of the limit |
-| The limit is reached | "200 extra AI credits used · $4.00. Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid." in red, with "Add credits" |
+| The limit is reached | "200 extra AI credits used · $4.00. Limit reached. Extra usage is paused until you raise the limit or your invoice is paid." in red, with "Add credits" |
 
 With no overage limit there is no forecast. When the company has turned overages off, usage stops at zero: a credit above zero reads as one billed up front, and one below zero reads "None left. 146 extra AI credits used · $2.92, still billed." A step where an invoice paid overage off is labelled "Invoice paid", or "Forgiven" when it was written off.
 
@@ -126,8 +127,8 @@ Every word the card renders resolves through `strings` on the component, then on
 | `creditBurndownExtraBilled` | `None left. {{amount}} extra {{units}} used, still billed.` |
 | `creditBurndownExtraBilledMoney` | `None left. {{amount}} extra {{units}} used · {{money}}, still billed.` |
 | `creditBurndownForecastLimit` | `At this rate you reach your overage limit on {{date}}.` |
-| `creditBurndownOverageBlocked` | Limit reached. Extra usage is paused until you raise the limit or your invoice for it is paid. |
-| `creditBurndownOverageBlockedLocked` | Limit reached. Extra usage is paused until your invoice for it is paid. |
+| `creditBurndownOverageBlocked` | Limit reached. Extra usage is paused until you raise the limit or your invoice is paid. |
+| `creditBurndownOverageBlockedLocked` | Limit reached. Extra usage is paused until your invoice is paid. |
 | `creditBurndownOverageLimit` | `Overage limit {{limit}}` |
 | `creditBurndownInvoicePaid` | Invoice paid |
 | `creditBurndownForgiven` | Forgiven |
@@ -163,7 +164,7 @@ This is what the component renders, for a host styling it without `SchematicStyl
 
   <div class="schematic-credit-burndown__body">
     <figure class="schematic-credit-burndown__figure">
-      <div class="schematic-credit-burndown__chart" role="group" tabindex="0" aria-label="Usage by day, Aug 7 to Aug 23">
+      <div class="schematic-credit-burndown__chart" role="group" tabindex="0" aria-label="Usage by day, Aug 7 to Aug 21">
         <!-- one unit per day, today and the forecast's days included -->
         <svg class="schematic-credit-burndown__plot" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 18 100">
           <line class="schematic-credit-burndown__baseline" />
@@ -173,13 +174,13 @@ This is what the component renders, for a host styling it without `SchematicStyl
           <rect class="schematic-credit-burndown__bar schematic-credit-burndown__bar--a" />
           <!-- a credit below zero -->
           <line class="schematic-credit-burndown__zero" />
-          <!-- a feature with a limit -->
+          <!-- a feature's limit, or a credit's overage limit -->
           <line class="schematic-credit-burndown__limit" />
           <polyline class="schematic-credit-burndown__line" />
           <!-- with a forecast -->
           <polyline class="schematic-credit-burndown__forecast" />
         </svg>
-        <!-- a feature with a limit -->
+        <!-- a feature's limit, or a credit's overage limit -->
         <span class="schematic-small schematic-credit-burndown__limit-label" aria-hidden="true" style="top: 13%">Limit 1,000</span>
         <!-- the line's first value, for a credit -->
         <span class="schematic-credit-burndown__marker schematic-credit-burndown__marker--start" aria-hidden="true" style="inset-inline-start: 3%; top: 13%">
@@ -217,7 +218,7 @@ This is what the component renders, for a host styling it without `SchematicStyl
       </div>
       <div class="schematic-hidden">
         <table>
-          <caption>Usage by day, Aug 7 to Aug 23</caption>
+          <caption>Usage by day, Aug 7 to Aug 21</caption>
           <!-- a Date column, then one per tooltip line, and a row per day -->
         </table>
       </div>
