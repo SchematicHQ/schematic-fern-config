@@ -90,10 +90,10 @@ In SDKs, this field is called `PlanChangeResponseDataSubscriptionChangeAction`, 
 |------------------|----------------------------------------------------------------------------------|
 | `downgrade`      | The company was moved to a lower-tier plan.                                      |
 | `invalid`        | The plan change was invalid or could not be recognized.                          |
-| `subscribe`      | The company was moved from a free plan to a paid plan. This includes moving from a trial to a paid plan.                          |
-| `unsubscribe`    | The company was moved from a paid plan to a free plan. This includes payment failure.                          |
+| `subscribe`      | The company was moved from a free plan to a paid plan.                           |
+| `unsubscribe`    | The company was moved from a paid plan or a trial to a free plan. This includes payment failure. |
 | `upgrade`        | The company moved to a higher-tier plan.                                         |
-| `upgrade_trial`  | The company started a trial of a higher-tier plan.                               |
+| `upgrade_trial`  | The company was on a trial and moved to a paid plan, which ends the trial.       |
 
 <Warning>When a company unsubscribes through the Schematic Checkout component, the customer will keep access to their plan until the end of the billing period. The webhook will be fired when plan access is lost at the end of the billing period.</Warning>
 
@@ -112,7 +112,22 @@ Below are some common scenarios that you may want to test for and which values y
 | Customer switches from a paid to a free plan | `checkout` | `unsubscribe` | |
 | Customer clicks the "Unsubscribe" button in the Schematic Customer Portal Component | `checkout` | `unsubscribe` | |
 | Customer's trial ends and is moved to the trial expiry plan | `subscription_change` |  | `trial_expiry` |
-| Customer is on trial and checkouts onto *any plan (even free!)* | `checkout` | `upgrade_trial` | |
+| Customer is on a trial and checks out onto a paid plan | `checkout` | `upgrade_trial` | |
+| Customer is on a trial and checks out onto a free plan | `checkout` | `unsubscribe` | |
 | Customer missed payments and Stripe cancels subscription | `subscription_change` | | |
+
+### Trial to free compared with paid to free
+
+A move from a trial to a free plan and a move from a paid plan to a free plan both carry `unsubscribe`, so a workflow that alerts your CS team on every cancellation also fires when a trial ends on a free plan. Read the trial fields on the payload to tell them apart. A change from a trial to a free plan has all three of these:
+
+- `subscription_change_action` is `unsubscribe`
+- `trial_status` is `expired`
+- `trial_expires_at` falls in the same second as `created_at`
+
+A change from a paid plan to a free plan has a null `trial_status`, or `converted` with a `trial_expires_at` left over from an earlier trial.
+
+Compare `trial_expires_at` and `created_at` to the second, not exactly. Stripe reports the trial end in whole seconds, and `created_at` carries microseconds.
+
+Plan changes recorded before December 4, 2026 keep `upgrade_trial` for a move from a trial to a free plan.
 
 <Warning>When a company unsubscribes through the Schematic Checkout component, the customer will keep access to their plan until the end of the billing period. The webhook will be fired when plan access is lost at the end of the billing period.</Warning>

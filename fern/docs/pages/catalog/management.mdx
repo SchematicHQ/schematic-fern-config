@@ -52,12 +52,14 @@ For Stripe-linked plans, Schematic handles upgrades and downgrades differently. 
 
 When determining if a plan change is an upgrade or downgrade, the following logic is used. Below are the steps for determining if a change is an upgrade, whereas the inverse is considered a downgrade.
 
-1. Both plans need to be paid (otherwise it's a subscribe/unsubscribe)
+1. Both plans need to be paid (otherwise it's a subscribe/unsubscribe). A plan counts as paid when it has a base price, a paid add-on, or a feature billed by usage through overage, tiered, pay-as-you-go, or pay-in-advance pricing with a quantity above zero, so a free base plan that bills usage is a paid plan.
 2. If the new plan has a longer billing period, it's an upgrade. Schematic compares the length of the term in months, so monthly to quarterly, quarterly to yearly, and monthly to yearly are all upgrades, and the reverse of each is a downgrade.
 3. If the new plan has a higher base price, it's an upgrade.
 4. If the new plan includes a new add-on, it's an upgrade.
 5. If the new plan includes more Pay-in-advance usage (typically representing user seats), it's an upgrade.
 6. If the new plan includes the purchase of a credit bundle, it's an upgrade.
+
+When a company on a trial moves to a paid plan, the change ends the trial and is recorded as `upgrade_trial`, whatever the price difference. A move from a trial to a free plan also ends the trial and is recorded as an unsubscribe.
 
 ### Period changes
 
