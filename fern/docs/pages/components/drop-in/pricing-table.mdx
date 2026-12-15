@@ -62,13 +62,13 @@ function Plans() {
 | `callToActionUrl`, `callToActionTarget` | | A card's action links here when there is no `onSelectPlan`. |
 | `period`, `defaultPeriod` | | The period shown, `month`, `quarter`, or `year`, controlled or initial. |
 | `onPeriodChange` | | Called when the reader picks a period. |
-| `currency`, `defaultCurrency` | | The currency shown, lowercase, controlled or initial. |
+| `currency`, `defaultCurrency` | | The currency shown, lowercase, controlled or initial. A company with a subscription sees its subscription's currency whatever these say. |
 | `onCurrencyChange` | | Called when the reader picks a currency. |
 | `showHeader` | `true` | "Plans" and "Add-ons" above their cards. |
 | `showPlans` | `true` | The plans and the custom plan. |
 | `showAddOns` | `true` | The add-ons. |
 | `showPeriodToggle` | `true` | The period toggle, when there is more than one period. Signed in, a longer period that saves on the current plan carries a tip saying how much. |
-| `showCurrencySelector` | `true` | The currency picker, when there is more than one currency. |
+| `showCurrencySelector` | `true` | The currency picker, when there is more than one currency. A company with a subscription gets no picker. |
 | `showDescription` | `true` | Each card's description. |
 | `showEntitlements` | `true` | Each card's features. |
 | `showFeatureIcons` | `true` | Each feature's and credit's icon. |
@@ -118,7 +118,7 @@ In company mode the table also reads the company, for the period its subscriptio
 | The account's downgrade text, else "Talk to support" | A downgrade the account does not allow in self-service. Links to the account's URL, else `callToActionUrl`; disabled with neither. |
 | Disabled "Choose plan" or "Choose add-on" | The company cannot check out. |
 
-In either mode, a card with prices but none in the selected currency is left out, and a recurring one with none in the selected period. The period toggle offers only the periods the catalog prices, months before quarters before years, and a one-time add-on is priced once.
+In either mode, a card with prices but none in the selected currency is left out, and a recurring one with none in the selected period. A plan change keeps the subscription's currency, so a company with a subscription sees only the cards priced in that currency, with no picker, whatever `currency` and `defaultCurrency` say. In the public catalog and for a company without a subscription, the table offers every currency the catalog prices in. The period toggle offers only the periods the catalog prices, months before quarters before years, and a one-time add-on is priced once.
 
 With nothing to show, the table replaces the content with a message and "Try again": a 404 reads "Plans are not available for this account.", because that status means the account is not enabled for catalogs or `catalogId` names no catalog of the account's, and every other failure reads "Plans could not be loaded." A refetch that fails with plans on screen is reported under them as "Plans could not be loaded."
 
