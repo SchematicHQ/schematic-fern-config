@@ -297,7 +297,7 @@ To add a price, select **Add Price** and enter the provider and model as your ev
 
 On an **Account** row, **Edit** in the row menu changes the prices and leaves the provider, model, currency and start date as they are. **Delete** removes the price. List prices cannot be edited or deleted. In the app and through the MCP server, only admins can add, edit or delete a price.
 
-To add a price through the API, call [Create account inference cost rate](/api-reference/events/create-account-inference-cost-rate) with a secret API key, or ask the Schematic MCP server, which uses its `create_inference_cost_rate` tool.
+To add a price through the API, call `POST /inference-rate-sheet` with a secret API key, or ask the Schematic MCP server, which uses its `create_inference_cost_rate` tool.
 
 ```bash title="cURL"
 curl -X POST https://api.schematichq.com/inference-rate-sheet \
@@ -326,16 +326,16 @@ curl -X POST https://api.schematichq.com/inference-rate-sheet \
 
 Each rate is the cost of a single token, so divide a per-million price by 1,000,000: \$3 per million input tokens is an `input_tokens` rate of 0.000003. As in the credit burn, `input_tokens` prices only the part of the prompt that was neither read from nor written to a cache, and `output_tokens` covers reasoning. A token type you leave out costs nothing.
 
-A price applies to events captured from its `starting_at` until the next price for the same provider, model and currency starts, and an event captured before the first one falls back to the list price. To change a price from a date onward, add a second price with a later `starting_at`. The rate sheet rejects a second price with the same provider, model, currency and `starting_at`, and [Update account inference cost rate](/api-reference/events/update-account-inference-cost-rate) changes the rates of an existing one instead. [Delete account inference cost rate](/api-reference/events/delete-account-inference-cost-rate) removes a price, and its events go back to the list price, or to unpriced when there is none.
+A price applies to events captured from its `starting_at` until the next price for the same provider, model and currency starts, and an event captured before the first one falls back to the list price. To change a price from a date onward, add a second price with a later `starting_at`. The rate sheet rejects a second price with the same provider, model, currency and `starting_at`, and `PUT /inference-rate-sheet/{inference_rate_sheet_id}` changes the rates of an existing one instead. `DELETE /inference-rate-sheet/{inference_rate_sheet_id}` removes a price, and its events go back to the list price, or to unpriced when there is none.
 
 Every create, update and delete reprices the stored events in that price's window, so a price with a `starting_at` in the past reprices calls you already sent. An hourly job does the repricing, and each price's `repriced_at` stays null until the job has brought its events to the new price. New events pick up a change within five minutes. Events that carried their own `cost` keep it.
 
-To see the rate sheet, call [List account inference cost rates](/api-reference/events/list-account-inference-cost-rates), which filters by `provider` and `response_model`. To see it beside Schematic's list prices, call [List inference cost rates](/api-reference/events/list-inference-cost-rates). It returns every price window from both, each with a `scope` of `account` for your rate sheet or `list_price` for Schematic's list price, and its `scope` filter narrows the list to one of them. The Schematic MCP server reads the same list with its `list_inference_cost_rates` tool, which returns your rate sheet unless you ask it for list prices. Each environment keeps its own rate sheet, so prices you add in development do not price production events.
+To see the rate sheet, call `GET /inference-rate-sheet`, which filters by `provider` and `response_model`. To see it beside Schematic's list prices, call `GET /inference-cost-rates`. It returns every price window from both, each with a `scope` of `account` for your rate sheet or `list_price` for Schematic's list price, and its `scope` filter narrows the list to one of them. The Schematic MCP server reads the same list with its `list_inference_cost_rates` tool, which returns your rate sheet unless you ask it for list prices. Each environment keeps its own rate sheet, so prices you add in development do not price production events.
 
 ### Read a company's cost
 
 
-To read a company's cost for a period, call [Get company inference cost](/api-reference/companies/get-company-inference-cost), or ask the Schematic MCP server, which answers with its `get_company_inference_cost` tool:
+To read a company's cost for a period, call `GET /companies/{company_id}/inference-cost`, or ask the Schematic MCP server, which answers with its `get_company_inference_cost` tool:
 
 ```bash title="cURL"
 curl https://api.schematichq.com/companies/comp_xxxxxxxx/inference-cost \
@@ -348,7 +348,7 @@ With no `start_time` and `end_time`, the period is the company's current billing
 - `by_model`, the cost and event count per provider and response model.
 - `unpriced_event_count`, the events with no known cost. They add nothing to `costs`, so a count above 0 means the real cost is higher than reported. Send `cost` on those events to close the gap.
 
-To break the same period into days, call [Get company inference usage](/api-reference/companies/get-company-inference-usage). It takes the same `start_time` and `end_time`, with the same default and the same 366-day limit, and returns `points`, one entry for each UTC day that had inference events or credit burns, oldest first, with no entry for a day that had neither. Each entry gives:
+To break the same period into days, call `GET /companies/{company_id}/inference-usage`. It takes the same `start_time` and `end_time`, with the same default and the same 366-day limit, and returns `points`, one entry for each UTC day that had inference events or credit burns, oldest first, with no entry for a day that had neither. Each entry gives:
 
 - `requests`, `input_tokens` and `output_tokens`, summed over the day's events, and `event_count`, the number of events.
 - `costs`, the day's cost per currency.
@@ -356,7 +356,7 @@ To break the same period into days, call [Get company inference usage](/api-refe
 
 Pass a feature's event name as `event_subtype` to read that feature alone, and the burns narrow to the features that use that event name. Leave it out to read every inference event together, and the days add up to the total the cost read returns for the same period.
 
-To read the cost across every company in the environment, call [Get inference cost](/api-reference/events/get-inference-cost), or ask the Schematic MCP server, which answers with its `get_inference_cost` tool. The response has the same fields as the company read. With no `start_time` and `end_time`, the period is the current calendar month in UTC, and an explicit period can be at most 366 days long. A `by_model` entry with an `unpriced_event_count` above 0 names a model whose calls have no known cost, so add a rate sheet price for it, or send `cost` on its events.
+To read the cost across every company in the environment, call `GET /inference-cost`, or ask the Schematic MCP server, which answers with its `get_inference_cost` tool. The response has the same fields as the company read. With no `start_time` and `end_time`, the period is the current calendar month in UTC, and an explicit period can be at most 366 days long. A `by_model` entry with an `unpriced_event_count` above 0 names a model whose calls have no known cost, so add a rate sheet price for it, or send `cost` on its events.
 
 The **Model Prices** tab lists the same models in its **Unpriced Models** section, with the count of unpriced events each had in the last 30 days.
 
