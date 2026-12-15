@@ -6362,7 +6362,8 @@ components:
           description: >-
             What the company owes on postpaid usage, which the contract's
             overdraft_limit caps. Set only when reading the company's default
-            contract that Schematic bills, and the company has postpaid credits.
+            contract that Schematic or Zuora bills, and the company has postpaid
+            credits or Zuora-billed overage.
           nullable: true
         proration_behavior:
           allOf:
@@ -8949,7 +8950,12 @@ components:
           description: >-
             Whether owed counts against the contract's overdraft limit: only a
             credit priced in the contract's currency does.
+        credit_deleted:
+          type: boolean
+          description: Whether the credit has been deleted. Its overage is still owed.
         credit_id:
+          type: string
+        credit_name:
           type: string
         currency:
           allOf:
@@ -8980,9 +8986,16 @@ components:
             What one credit past zero costs, in minor units of currency, as a
             decimal. Null when the credit has no rate.
           nullable: true
+        zuora:
+          allOf:
+            - $ref: '#/components/schemas/ContractPostpaidZuoraResponseData'
+          description: Set when the credit's overage bills on a Zuora usage charge.
+          nullable: true
       required:
         - counts_toward_limit
+        - credit_deleted
         - credit_id
+        - credit_name
         - debt
       title: ContractPostpaidCreditResponseData
     ContractPostpaidResponseData:
@@ -9010,6 +9023,29 @@ components:
         - credits
         - owed
       title: ContractPostpaidResponseData
+    ContractPostpaidZuoraResponseData:
+      type: object
+      properties:
+        charge_id:
+          type: string
+          description: The Zuora product rate plan charge the overage bills on.
+        charged_credits:
+          type: number
+          description: Credits used past the balance in the window.
+          format: double
+        period_start:
+          type: string
+          format: date-time
+        sent_credits:
+          type: number
+          description: How much of charged_credits Zuora has as usage records.
+          format: double
+      required:
+        - charge_id
+        - charged_credits
+        - period_start
+        - sent_credits
+      title: ContractPostpaidZuoraResponseData
     ContractStripeUnpaidResponseData:
       type: object
       properties:
