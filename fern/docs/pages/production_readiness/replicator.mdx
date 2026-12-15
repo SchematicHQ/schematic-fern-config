@@ -30,6 +30,10 @@ The Replicator is published as a multi-architecture image (`linux/amd64` and `li
 | Filesystem | Writes nothing to disk, so it can run with a read-only root filesystem (`--read-only` in Docker, `readOnlyRootFilesystem: true` in Kubernetes) |
 | Supply chain | Every image is published with SBOM and build provenance attestations |
 
+## Minimum version
+
+Run Replicator 0.3.3 or later. Earlier versions drop a company's custom plan entitlements whenever they do a [full reload](#initial-load-and-reconnects), so flag checks for a company on a custom plan ignore those entitlements until Schematic next sends an update for that company. The `0.3` tag in the quick start points to the newest 0.3 release, so a deployment on that tag gets 0.3.3 the next time it pulls the image.
+
 # Quick start
 
 ```bash
@@ -358,6 +362,8 @@ The `schematic:` prefix is fixed. If your SDK's Redis cache is configured with a
 **The container exits after a few minutes with "Could not acquire writer lock".** Another Replicator is holding the lease on this Redis. Make sure only one instance runs, and on Kubernetes use `strategy: Recreate`. See [One writer per Redis](#one-writer-per-redis).
 
 **`/ready` stays at `503`.** The Replicator has not completed a load for its cache version. Check the logs first: it may be waiting for the writer lease (see above), or still loading companies and users from `api.schematichq.com`. If `components.datastream` is `disconnected`, the API key is wrong or the container cannot reach `datastream.schematichq.com` over `wss://`.
+
+**A company on a custom plan loses its plan's features after the Replicator reloads.** Check the Replicator version, and upgrade it if it is older than 0.3.3; see [Minimum version](#minimum-version).
 
 **The connection drops every 30 or 60 seconds.** A load balancer or proxy is closing idle connections. Lower `WS_PING_INTERVAL` and `WS_PONG_WAIT`; see [Connection keepalive](#connection-keepalive).
 
