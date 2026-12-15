@@ -321,7 +321,7 @@ To increase an open lease, [Extend credit lease](/api-reference/billing-credits/
 
 ### Reservation endpoints
 
-Reserve credits for a single operation with `POST /billing/credits/reservations`:
+Reserve credits for a single operation with [Reserve credits](/api-reference/billing-credits/reserve-credits):
 
 ```bash
 curl -X POST https://api.schematichq.com/billing/credits/reservations \
@@ -355,14 +355,14 @@ curl -X POST https://api.schematichq.com/events \
   }'
 ```
 
-Cancel a reservation whose operation never ran with `PUT /billing/credits/reservations/{reservation_id}/release`, which takes no body:
+Cancel a reservation whose operation never ran with [Release credit reservation](/api-reference/billing-credits/release-credit-reservation), which takes no body:
 
 ```bash
 curl -X PUT https://api.schematichq.com/billing/credits/reservations/crlse_EXAMPLE0123456789/release \
   -H "X-Schematic-Api-Key: $SCHEMATIC_API_KEY"
 ```
 
-To check a flag and reserve credits in one call, `POST /flags/{key}/check-and-reserve` accepts the body a check accepts plus `quantity`, `expires_at`, and `preflight`. `expires_at` has the same one-minute default and 24-hour limit as a reservation. The reserved amount is the entitlement's consumption rate times the units the request states: `quantity` when it is given, otherwise `preflight.event_usage.quantity` when its `event_subtype` is the entitlement's, otherwise `preflight.usage`, otherwise 1. `preflight.credit_cost` takes precedence over all of those: when it names the entitlement's credit, that cost is reserved as given. Pass an `idempotency_key` to make the call safe to retry: a second request with the same key returns the reservation the first one took instead of reserving again, even when the first hold has since lowered the balance.
+To check a flag and reserve credits in one call, [Check and reserve flag](/api-reference/features/check-and-reserve-flag) accepts the body a check accepts plus `quantity`, `expires_at`, and `preflight`. `expires_at` has the same one-minute default and 24-hour limit as a reservation. The reserved amount is the entitlement's consumption rate times the units the request states: `quantity` when it is given, otherwise `preflight.event_usage.quantity` when its `event_subtype` is the entitlement's, otherwise `preflight.usage`, otherwise 1. `preflight.credit_cost` takes precedence over all of those: when it names the entitlement's credit, that cost is reserved as given. Pass an `idempotency_key` to make the call safe to retry: a second request with the same key returns the reservation the first one took instead of reserving again, even when the first hold has since lowered the balance.
 
 ## Ledger entries
 
