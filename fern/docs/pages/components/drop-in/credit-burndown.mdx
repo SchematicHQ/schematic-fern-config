@@ -31,6 +31,7 @@ A credit whose ledger lives with your billing provider has no history in Schemat
 | `period` | `billing` | The window: `billing` for the current period, or `30d` and `7d` for the last 30 or 7 days, today included. |
 | `groupBy` | `feature` | Each day's bar split by feature, or one bar per day with `none`. |
 | `showForecast` | `true` | The forecast caption, its dotted line, and the axis running on to the forecast's day. |
+| `minHistoryDays` | `3` | Days of history, today included, before the chart and the forecast show. |
 | `showLegend` | `true` | The key to the feature colors, the balance line, and the overage limit. |
 | `showHeader` | `true` | The heading, naming the credit, with the dates plotted beside it. |
 | `onAddCredits` | | "Add credits" calls this. |
@@ -72,7 +73,7 @@ A credit billed in arrears reads the company's overage setting as it is now. Whi
 
 With no overage limit there is no forecast. When the company has turned overages off, usage stops at zero: a credit above zero reads as one billed up front, and one below zero reads "None left. 146 extra AI credits used · $2.92, still billed." A step that paid overage off shows its amount on the line, like any other, and its day's numbers name it "Invoice paid", or "Forgiven" when it was written off.
 
-With no usage in the last seven days there is no forecast and no caption. A window with no usage at all reads "No usage this period.". When the company holds none of the credit and its balance stays at zero, as for a child company that draws on its parent's credits, the card reads "This account holds none of these credits." instead of charting a flat zero. A balance below zero also gets a dotted zero line across the chart.
+With no usage in the last seven days there is no forecast and no caption. Until there are `minHistoryDays` of history in the last week, counted from the first day the credit was held or the feature used, whatever the window, so a renewed period draws on the week before it, the card reads "The chart appears after 3 days of history." in place of the chart and makes no forecast, so a new credit isn't forecast from a few hours of usage; the caption still says what was used past zero and when usage is paused. A window with no usage at all reads "No usage this period.". When the company holds none of the credit and its balance stays at zero, as for a child company that draws on its parent's credits, the card reads "This account holds none of these credits." instead of charting a flat zero. A balance below zero also gets a dotted zero line across the chart.
 
 Past today, a dotted line follows the forecast and the axis runs on to the day it lands on, in red when that comes before the renewal, or within seven days for a credit that never renews. The axis reaches at most seven days past today, or as many days as are already plotted when that is more, and ends on its last day when the forecast lands later. "Add credits" shows only with `onAddCredits` or `addCreditsUrl`.
 
@@ -108,6 +109,7 @@ Every word the card renders resolves through `strings` on the component, then on
 | `creditBurndownOther` | Other |
 | `creditBurndownTotal` | Usage, the bar's name with `groupBy="none"` |
 | `creditBurndownEmpty` | No usage this period. |
+| `creditBurndownGathering` | `The chart appears after {{count}} days of history.` |
 | `creditBurndownNoCredits` | This account holds none of these credits. |
 | `creditBurndownForecast` | `At this rate you run out around {{date}}.` |
 | `creditBurndownForecastBeforeReset` | `At this rate you run out around {{date}}, before the {{reset}} reset.` |
