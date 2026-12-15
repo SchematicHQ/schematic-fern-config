@@ -282,14 +282,26 @@ Apart from the credits it burns, every inference event records what the call cos
 
 1. The `cost` your app sent, in the event's `currency`. Send it when your model gateway reports the exact amount of each call.
 2. Your environment's [rate sheet](#price-models-at-your-own-rates), when it has a price for the event's `provider`, `response_model` and `currency` at the time of the call.
-3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, and applies them to the token counts the same way the credit burn applies your rates.
-4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, including every Gemini model until you add one, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
+3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, Claude models on Amazon Bedrock, and Gemini models on the Gemini API and on Vertex AI. It applies them to the token counts the same way the credit burn applies your rates.
+4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, such as a model you host yourself, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
+
+A list price matches on the event's `provider`, so send the provider's name as shown here. Each provider also matches under the name OpenTelemetry's GenAI conventions give it.
+
+| Models | `provider` | Also matches |
+|---|---|---|
+| Anthropic | `anthropic` | |
+| OpenAI | `openai` | |
+| Claude on Amazon Bedrock | `bedrock` | `aws.bedrock` |
+| Gemini on the Gemini API | `gemini` | `gcp.gemini` |
+| Gemini on Vertex AI | `vertex_ai` | `gcp.vertex_ai` |
+
+Other models on Bedrock, and partner models on Vertex AI, have no list price. The [Model Prices tab](#price-models-at-your-own-rates) shows the provider and model name each list price is stored under, and an event takes a list price when its `provider` and `response_model` match one.
 
 When a list price changes or Schematic corrects one, Schematic reprices the events it already priced at the old rate. An event that carried its own cost keeps it, and so does an event your rate sheet prices. Cost never changes the credits an event burns.
 
 ### Price models at your own rates
 
-Each environment has a rate sheet of per-token prices you set for a provider and model. A rate sheet price takes precedence over Schematic's list price, so add one when you pay a negotiated rate, or when you call a model Schematic has no list price for, such as a Gemini model or one you host yourself. The rate sheet sets only what calls cost you, and credit burns still use the rates on the plan.
+Each environment has a rate sheet of per-token prices you set for a provider and model. A rate sheet price takes precedence over Schematic's list price, so add one when you pay a negotiated rate, or when you call a model Schematic has no list price for, such as one you host yourself. The rate sheet sets only what calls cost you, and credit burns still use the rates on the plan.
 
 To manage the rate sheet in the app, mouse over **Catalog**, select **Credits**, and open the **Model Prices** tab. The table lists the price in effect today for each provider, model and currency, per million tokens. It shows Schematic's list prices and your rate sheet together, and marks your rate sheet's prices with an **Account** tag.
 
