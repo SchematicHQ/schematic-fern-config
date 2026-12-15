@@ -33,7 +33,6 @@ Pass `creditId` or `featureId`, never both. A feature must be event-based: for a
 | `period` | `billing` | The window: `billing` for the current period, or `30d` and `7d` for the last 30 or 7 days, today included. |
 | `groupBy` | `feature` | For a credit, each day's bar split by feature, or one bar per day with `none`. A feature's days are never split. |
 | `showForecast` | `true` | The forecast caption, its dotted line, and the axis running on to the forecast's day. |
-| `minHistoryDays` | `3` | Days of history, today included, before the chart and the forecast show. |
 | `showLegend` | `true` | For a credit, the key to the feature colors, the balance line, and the overage limit. |
 | `showHeader` | `true` | The heading, naming the credit or feature, with the dates plotted beside it. |
 | `onAddCredits` | | "Add credits" calls this. |
@@ -51,7 +50,7 @@ The heading names the credit or feature in the plural, such as "AI credits", fro
 
 ## A credit
 
-Each day's usage is a bar, and the balance is a line over the bars. Features take colors in order of their total over the window, heaviest first. With more than five features, or with draws sent without a feature, the four heaviest keep their colors and the rest share "Other". A grant or a zero-out steps the line on its day, labelled with the amount. The line's start and today's balance are labelled too. Hovering a day shows its balance, its usage by feature, and anything added or removed, and a visually hidden table carries every day for screen readers.
+Each day's usage is a bar, and the balance is a line over the bars. Features take colors in order of their total over the window, heaviest first. With more than five features, or with draws sent without a feature, the four heaviest keep their colors and the rest share "Other". A grant or a zero-out steps the line on its day, labelled with the amount. The line's start and today's balance are labelled too. Hovering a day, or focusing the chart and pressing the arrow keys, shows its balance, its usage by feature, and anything added or removed; the arrow keys announce it to screen readers, and a visually hidden table carries every day. The chart runs left to right in every writing direction.
 
 The forecast takes the usage over the last seven days per day elapsed, today counted by the share of it gone, and runs today's balance down to zero at that rate. The caption reads one of these:
 
@@ -59,7 +58,7 @@ The forecast takes the usage over the last seven days per day elapsed, today cou
 | --- | --- |
 | The balance runs out before the credits renew | "At this rate you run out around **Aug 23**, before the Aug 31 reset." in the warning color, with "Add credits" |
 | The balance lasts past the renewal | "At this rate you have enough until the **Aug 31** reset." |
-| The credit doesn't renew | "At this rate you run out around **Sep 10**." |
+| The credit doesn't renew | "At this rate you run out around **Sep 10**.", in the warning color with "Add credits" when that is within seven days |
 | The balance is at zero | "None left." in the warning color, with "Add credits" |
 | The balance is below zero with overage still owed | "None left. 146 extra AI credits used." in the warning color, with "Add credits" |
 
@@ -73,9 +72,9 @@ A credit billed in arrears reads the company's overage setting as it is now. Whi
 
 With no overage limit there is no forecast. When the company has turned overages off, usage stops at zero: a credit above zero reads as one billed up front, and one below zero reads "None left. 146 extra AI credits used · $2.92, still billed." A step where an invoice paid overage off is labelled "Invoice paid", or "Forgiven" when it was written off.
 
-With no usage in the last seven days there is no forecast and no caption. Until there are `minHistoryDays` of history, counted from the credit's first grant in the window or the feature's first usage, the card reads "The chart appears after 3 days of history." in place of the chart and makes no forecast, so a new credit isn't forecast from a few hours of usage; the caption still says what was used past zero and when usage is paused. A window with no usage at all reads "No usage this period". When the company holds none of the credit and its balance stays at zero, as for a child company that draws on its parent's credits, the card reads "This account holds none of these credits." instead of charting a flat zero. A balance below zero also gets a dotted zero line across the chart.
+With no usage in the last seven days there is no forecast and no caption. A window with no usage at all reads "No usage this period.". When the company holds none of the credit and its balance stays at zero, as for a child company that draws on its parent's credits, the card reads "This account holds none of these credits." instead of charting a flat zero. A balance below zero also gets a dotted zero line across the chart.
 
-Past today, a dotted line follows the forecast and the axis runs on to the day it lands on, in red when that comes before the renewal. The axis reaches at most seven days past today, or as many days as are already plotted when that is more, and ends on its last day when the forecast lands later. "Add credits" shows only with `onAddCredits` or `addCreditsUrl`.
+Past today, a dotted line follows the forecast and the axis runs on to the day it lands on, in red when that comes before the renewal, or within seven days for a credit that never renews. The axis reaches at most seven days past today, or as many days as are already plotted when that is more, and ends on its last day when the forecast lands later. "Add credits" shows only with `onAddCredits` or `addCreditsUrl`.
 
 ```tsx
 <CreditBurndown creditId="bcr_ai" addCreditsUrl="/billing/credits" />
@@ -83,7 +82,7 @@ Past today, a dotted line follows the forecast and the axis runs on to the day i
 
 ## A feature
 
-Each day's usage is a bar, and the period's running total is a line over the bars, with the limit dashed in red. Today's total is the usage counted toward the limit. The caption gives usage against the limit, such as "720 of 1,000 used.", then the forecast: "At this rate you reach the limit **Aug 29**, before the Sep 1 reset." The forecast uses the same seven-day rate, and the axis runs on to the day the total reaches the limit. Once usage reaches the limit, the caption reads "Limit reached." in the warning color in place of the forecast. With no limit the caption reads "720 used." and there is no forecast. `groupBy`, `showLegend`, and "Add credits" apply to credits alone.
+Each day's usage is a bar, and the period's running total is a line over the bars, with the limit dashed in red. Today's total is the usage counted toward the limit. The caption gives usage against the limit, such as "720 of 1,000 used.", then the forecast: "At this rate you reach the limit on **Aug 29**, before the Sep 1 reset." The forecast uses the same seven-day rate, and the axis runs on to the day the total reaches the limit. Once usage reaches the limit, the caption reads "Limit reached." in the warning color in place of the forecast. With no limit the caption reads "720 used." and there is no forecast. `groupBy`, `showLegend`, and "Add credits" apply to credits alone.
 
 ## Narrow cards
 
@@ -115,8 +114,7 @@ Every word the card renders resolves through `strings` on the component, then on
 | `creditBurndownOther` | Other |
 | `creditBurndownTotal` | Usage, the bar's name with `groupBy="none"` |
 | `creditBurndownLimit` | `Limit {{limit}}` |
-| `creditBurndownEmpty` | No usage this period |
-| `creditBurndownGathering` | `The chart appears after {{count}} days of history.` |
+| `creditBurndownEmpty` | No usage this period. |
 | `creditBurndownNoCredits` | This account holds none of these credits. |
 | `creditBurndownForecast` | `At this rate you run out around {{date}}.` |
 | `creditBurndownForecastBeforeReset` | `At this rate you run out around {{date}}, before the {{reset}} reset.` |
@@ -136,8 +134,8 @@ Every word the card renders resolves through `strings` on the component, then on
 | `creditBurndownAddCredits` | Add credits |
 | `creditBurndownFeatureUsed` | `{{used}} of {{limit}} used.` |
 | `creditBurndownFeatureUsedUnlimited` | `{{used}} used.` |
-| `creditBurndownFeatureForecast` | `At this rate you reach the limit {{date}}.` |
-| `creditBurndownFeatureForecastBeforeReset` | `At this rate you reach the limit {{date}}, before the {{reset}} reset.` |
+| `creditBurndownFeatureForecast` | `At this rate you reach the limit on {{date}}.` |
+| `creditBurndownFeatureForecastBeforeReset` | `At this rate you reach the limit on {{date}}, before the {{reset}} reset.` |
 | `creditBurndownLimitReached` | Limit reached. |
 | `retry` | Try again |
 
@@ -244,7 +242,7 @@ This is what the component renders, for a host styling it without `SchematicStyl
       <button class="schematic-link-button schematic-credit-burndown__add" type="button">Add credits</button>
     </p>
     <!-- a window with no usage, in place of the forecast -->
-    <p class="schematic-muted schematic-small schematic-credit-burndown__caption">No usage this period</p>
+    <p class="schematic-muted schematic-small schematic-credit-burndown__caption">No usage this period.</p>
   </div>
 
   <!-- a failed refetch with the chart on screen -->
@@ -257,7 +255,7 @@ A feature's caption holds each sentence in its own `span`:
 ```html
 <p class="schematic-small schematic-credit-burndown__caption">
   <span>720 of 1,000 used.</span>
-  <span> At this rate you reach the limit <strong>Aug 29</strong>, before the Sep 1 reset.</span>
+  <span> At this rate you reach the limit on <strong>Aug 29</strong>, before the Sep 1 reset.</span>
 </p>
 ```
 
