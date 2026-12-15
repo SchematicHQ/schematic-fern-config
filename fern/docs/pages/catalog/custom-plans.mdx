@@ -78,9 +78,13 @@ Renewal belongs to the plan version. To change it on a live custom plan, edit th
 
 When you choose **Don't renew · Migrate to another plan**, pick the destination in **Move to Plan** and its period in **Billing Period**. The list offers published standard plans with a price in the custom plan's currency, and **Billing Period** offers the periods the chosen plan has a price for. **Currency** stays fixed to the custom plan's currency, because Stripe can't change a subscription's currency partway through.
 
-On the end date, the company moves to the latest published version of the destination plan at the chosen period, without proration. Its payment terms, payment method, and per-seat quantities carry over. Add-ons, custom usage prices, and discounts stay with the custom plan, and the destination plan starts without a trial. Until then, the plan card on the company's profile names the move, such as "Ends Dec 22 · moves to Enterprise (Annual)".
+On the end date, the company moves to the latest published version of the destination plan at the chosen period, without proration. Its payment terms, payment method, and the quantities it buys of each feature billed per unit carry over. Add-ons, custom usage prices, and discounts stay with the custom plan, and the destination plan starts without a trial. Until then, the plan card on the company's profile names the move, such as "Ends Dec 22 · moves to Enterprise (Annual)".
 
-While a custom plan version moves companies to a plan, Schematic refuses to delete that plan or to publish a version of it without a price at the chosen period.
+A destination plan that bills a feature per unit needs a custom plan that bills the same feature per unit, so there is a quantity to carry over. Schematic refuses any other destination when you finalize or publish the custom plan.
+
+If the company schedules its own downgrade before the end date, the downgrade takes priority and Schematic cancels the move.
+
+While a custom plan version moves companies to a plan, Schematic refuses to delete that plan. It also refuses to publish a version of that plan that drops the price at the chosen period and currency, or that bills a feature per unit when the custom plan doesn't.
 
 ## Versions and migrations
 
