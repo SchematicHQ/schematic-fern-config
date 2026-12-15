@@ -203,24 +203,58 @@ function useOverageLimit(options?: { creditId?: string }): ResourceHandle<Overag
 type OverageCredit = { balance: CreditBalanceEntry; overdraft: CreditOverdraft };
 ```
 
-One credit's overage limit, picked from [`useCreditBalances`](#usecreditbalances): how far past zero a credit the plan bills in arrears may go before usage pauses. `creditId` names the credit; without it the hook takes the company's only credit with an `overdraft`. `data` is `null` once the balances load when there is no such credit, or when several have one and no `creditId` picked one, which `ambiguous` reports. `pickOverageCredit(balances, creditId?)` is the same rule as a pure function. `error`, `isPending`, and `refetch` are the balances'.
+One credit's overage limit, picked from [`useCreditBalances`](#usecreditbalances). The overage limit is how far past zero a credit the plan bills in arrears may go before usage pauses. `pickOverageCredit(balances, creditId?)` applies the same pick rule as a pure function.
 
-Limits and `debt` are in credits:
+| Option | Type | Meaning |
+| --- | --- | --- |
+| `creditId` | `string`, optional | The credit to read. Without it the hook takes the company's only credit with an `overdraft`. |
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `data` | `OverageCredit \| null \| undefined` | The credit's balance and its `overdraft`. `undefined` until the balances load. `null` when the company has no credit with an `overdraft`, or when several have one and no `creditId` picks between them. |
+| `ambiguous` | `boolean` | `true` when `data` is `null` because several credits have an `overdraft` and no `creditId` was given. |
+| `error`, `isPending`, `refetch` | | The balances' own `ResourceHandle` fields. |
+| `save` | `(update) => Promise<void>` | Changes the company's own limit, billing in arrears, or both. Takes the fields in the next table. |
+| `reset` | `() => Promise<void>` | Clears the company's own limit. |
+| `isMutating` | `boolean` | `true` while a `save` or `reset` is in flight. |
+| `mutationError` | `Error \| undefined` | The latest `save` or `reset` failure, cleared when the next one starts. A write's failure never lands on `error`. |
+| `canWrite` | `boolean` | `false` when the data source has no overage writes, such as a provider given only `initialData`. Whether the plan allows a change is `canChangeLimit`. |
+
+`save` takes:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `overdraftLimit` | `number`, optional | The company's own limit, in credits. |
+| `postpaidEnabled` | `boolean`, optional | `false` turns billing in arrears off for this credit, `true` turns it back on. |
+
+Send either field or both. `save` and `reset` reject while `data` is `undefined` or `null`, since there is no credit to change.
+
+The `overdraft` fields, with limits and `debt` in credits:
 
 | Field | Meaning |
 | --- | --- |
 | `overdraftLimit` | The limit in force; `null` is no limit. 0 while `postpaidEnabled` is false. |
-| `overdraftLimitWhenOn` | The limit that applies while billing in arrears is on, and applies again once it is turned back on. Equal to `overdraftLimit` while it is on. |
-| `limitSource` | Who set it: `plan`, `company`, `admin` for a cap you set for the company, or `contract` when the company's contract leaves less room. A company limit the plan's maximum holds down counts as `plan`. A contract's limit is money shared across the company's credits, so under it `overdraftLimit` is the debt plus the contract's remaining room and moves with usage. |
+| `overdraftLimitWhenOn` | The limit while billing in arrears is on, which applies again when it is turned back on. Equal to `overdraftLimit` while it is on. |
+| `limitSource` | Who set the limit: `plan`, `company`, `admin` for a cap you set for the company, or `contract` when the company's contract leaves less room. A company limit held down by the plan's maximum counts as `plan`. A contract's limit is money shared across the company's credits, so under it `overdraftLimit` is the debt plus the contract's remaining room, and it changes as the company uses credits. |
 | `planDefaultLimit`, `companyLimit`, `adminLimit` | The plan's default, the company's own limit, and your cap, each `null` when unset. A cap only ever lowers the limit. |
 | `maxLimit`, `planMaxLimit` | The most the company may set: the plan's maximum, or your cap when it is lower. `planMaxLimit` is the plan's alone. `null` is no maximum. |
 | `canChangeLimit` | Whether the company may set its own limit. `false` when the plan sets it, or company-set limits are not enabled for the account. |
-| `postpaidEnabled` | Whether usage may continue past zero, billed in arrears. `false` once the company or you turned it off for this credit, which stops usage at zero. Charges accrued before that still invoice. |
+| `postpaidEnabled` | Whether usage may continue past zero, billed in arrears. `false` when you or the company turn it off for this credit, which stops usage at zero. Charges already accrued still invoice. |
 | `canDisablePostpaid` | Whether the company may turn billing in arrears off. `false` when the plan's credit grant doesn't allow it, or company-set limits are not enabled for the account. |
 | `debt` | How far the balance is below zero. |
 | `postpaidRatePerUnit`, `postpaidRatePerUnitDecimal`, `currency` | The price of one extra credit in the currency's minor unit, with the decimal form for rates finer than one. |
 
-`save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns billing in arrears on or off, both through `PUT /company/credits/:credit_id/overdraft`; send either field or both. `reset()` clears it with `DELETE` on the same route, leaving the plan's default or your cap, whichever is lower. The balances reload once either lands. Both reject with the failure and record it on `mutationError`. The server refuses a limit of zero or less, one above `maxLimit` or 9,999,999,999, a limit change where `canChangeLimit` is false, and turning billing in arrears off where `canDisablePostpaid` is false, each with a reason in the body. It always accepts turning billing in arrears back on. While company-set limits are not enabled for the account, both routes answer 404, except a save that only turns billing in arrears back on. `canWrite` is false when the source has no overage writes, such as a provider given only `initialData`; whether the plan allows a change is `canChangeLimit`.
+`save` sends `PUT /company/credits/:credit_id/overdraft`. `reset` sends `DELETE` on the same route, which leaves the lower of the plan's default and your cap in force. After either call succeeds, the balances reload. On a failure, both reject with the error and record it on `mutationError`.
+
+The server refuses these writes with a 400 and a reason in the body:
+
+| Request | Refused when |
+| --- | --- |
+| A new limit | It is zero or less, above `maxLimit`, or above 9,999,999,999 |
+| A new limit, or `reset()` | `canChangeLimit` is false |
+| Turning billing in arrears off | `canDisablePostpaid` is false |
+
+Turning billing in arrears back on is always accepted. While company-set limits are not enabled for the account, both routes answer 404, except a save that only turns billing in arrears back on.
 
 ## useUpcomingInvoice
 

@@ -6,6 +6,8 @@ slug: components/drop-in/overage-limit
 
 `OverageLimit` renders the signed-in company's overage limit for one credit its plan bills in arrears: how far past zero the balance may go before usage pauses, what that would cost, and the extra usage not yet paid for. Where the plan lets the company set its own limit, the card changes it in place or returns it to the plan's default, and where the plan lets the company turn overages off, a switch stops usage at zero. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
 
+![Overage limit](../../../assets/images/components/drop-in-overage-limit.png)
+
 ## Usage
 
 ```tsx
@@ -259,7 +261,11 @@ While loading, the root carries `data-state="pending"` and `aria-busy="true"`, w
 
 ## Build it yourself
 
-[`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit) picks one credit's overage limit from the credit balances, with `save` and `reset` to change it. `save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns overages on or off. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns it into display parts keyed for copy, `overageLimitInputText` formats the limit in force for the field, and `validateOverageLimit` reads a typed limit the way the card's form does. The view's `postpaidEnabled` is false while overages are off, when `limit` is the one that comes back with them, and `canTogglePostpaid` says whether to offer the switch, the way the card does. The API refuses a limit it won't take, or turning overages off where `canDisablePostpaid` is false, with a 400 whose message is its reason, so show that message and re-read the limits, which may have changed since the form opened. It always accepts turning overages back on.
+To build your own card, use [`useOverageLimit`](/components/build-your-own/hooks#useoveragelimit). It picks one credit's overage limit from the credit balances, and its `save` and `reset` change it. `save({ overdraftLimit })` sets the company's own limit and `save({ postpaidEnabled })` turns overages on or off.
+
+Three helpers do the rest of what the card does. [`deriveOverageLimit`](/components/build-your-own/derivations#overage-limit) turns the limit into display parts keyed for copy, `overageLimitInputText` formats the limit in force for an input, and `validateOverageLimit` reads a typed limit the same way the card's form does. While overages are off, the view's `postpaidEnabled` is false and its `limit` is the one that returns when they are turned back on. `canTogglePostpaid` says whether to offer the overages switch.
+
+When the API refuses a limit, or refuses turning overages off because `canDisablePostpaid` is false, it answers 400 with the reason as the error message. Show that message and call `refetch`, because the limits may have changed since the form opened. Turning overages back on is always accepted.
 
 ```tsx
 import {
