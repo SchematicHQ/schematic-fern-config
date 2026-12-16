@@ -92,15 +92,17 @@ Schematic reads who to bill and which feature to bill from attributes on the spa
 
 Schematic reads each `schematic.company.*` and `schematic.user.*` attribute from the span first, then from the span's resource. A process that serves a single company, such as an agent running on the customer's behalf, can set the company once as a resource attribute instead of on every span.
 
-If your spans already carry the company or user under your own attribute names, Schematic can read those instead. See [Read the company from your own attributes](#read-the-company-from-your-own-attributes).
+If your spans already carry the company or user under other names, [have Schematic read those attributes](#read-the-company-from-your-own-attributes) instead.
 
 A model-call span with no company is rejected, and Schematic reports the rejection in the export response. A span with a company but no `schematic.event` is still stored and costed, but it burns no credits.
 
-The hard part is getting these attributes onto a span your instrumentation creates. Your code never holds the span, so it can't call `setAttribute` on it. The usual answer is to put the attributes on the active OpenTelemetry context around the model call, and copy them onto each span as it starts with a span processor. The next section shows that processor.
+The hard part is getting these attributes onto a span your instrumentation creates. Your code never holds the span, so it can't call `setAttribute` on it. The usual answer is to put the attributes on the active OpenTelemetry context around the model call, and copy them onto each span as it starts with a span processor. [Set up the Anthropic TypeScript SDK](#set-up-the-anthropic-typescript-sdk) shows that processor.
+
+<Warning>Do not carry these attributes in W3C baggage. OpenTelemetry's default propagators send baggage as an HTTP header on outgoing requests, including the ones your SDK makes to the model provider, so your company and user ids would leave with every call.</Warning>
 
 ### Read the company from your own attributes
 
-A team that already tags its spans with a tenant or account id can have Schematic read that attribute, with no `schematic.company.*` attribute to add. Each environment stores one mapping for the company and one for the user: the name of your attribute, and the Schematic key its value is.
+Tell Schematic which attribute holds the company and which holds the user, and the Schematic key to look each value up by. The settings apply to every span the environment receives.
 
 ```bash title="cURL"
 curl -X POST https://api.schematichq.com/otlp/settings \
@@ -119,12 +121,12 @@ With these settings, a span carrying `tenant.id=acme` bills the company whose `i
 | Field | Description |
 |---|---|
 | `company_attribute` | The span or resource attribute that holds the company's identifier |
-| `company_key` | The company key that identifier is a value of, as you use it in identify calls |
+| `company_key` | The company key to look that value up by, such as `id`, as you use it in identify calls |
 | `user_attribute` | The span or resource attribute that holds the user's identifier |
-| `user_key` | The user key that identifier is a value of |
+| `user_key` | The user key to look that value up by |
 | `tool_events_enabled` | Turns tool-call spans into track events, see [Meter tool calls](#meter-tool-calls). Defaults to `false` |
 
-Send each attribute together with its key, or leave both out. The call replaces the environment's settings as a whole, so a field you leave out is cleared: send the fields you want to keep along with the one you are changing. [Get OTLP environment settings](/api-reference/events/get-otlp-environment-settings) returns the stored settings, and [Delete OTLP environment settings](/api-reference/events/delete-otlp-environment-settings) removes them.
+Send each attribute together with its key, or leave both out. Each call replaces all of the environment's settings, so include the ones you want to keep. [Get OTLP environment settings](/api-reference/events/get-otlp-environment-settings) returns the stored settings, and [Delete OTLP environment settings](/api-reference/events/delete-otlp-environment-settings) removes them.
 
 Schematic looks for the company in this order and uses the first it finds:
 
@@ -134,8 +136,6 @@ Schematic looks for the company in this order and uses the first it finds:
 4. Your mapped attribute on the resource.
 
 The user is found the same way. When none of the four names a user, Schematic reads the span's `user.id` attribute as the user's `id` key.
-
-<Warning>Do not carry these attributes in W3C baggage. OpenTelemetry's default propagators send baggage as an HTTP header on outgoing requests, including the ones your SDK makes to the model provider, so your company and user ids would leave with every call.</Warning>
 
 ## Set up the Anthropic TypeScript SDK
 
@@ -247,9 +247,9 @@ A span that carries `schematic.event` but is not a model call becomes a [track e
 
 ### Meter tool calls
 
-An agent's tool calls are spans too. Set `tool_events_enabled` to `true` in the environment's [OTLP settings](#read-the-company-from-your-own-attributes), and each span whose `gen_ai.operation.name` is `execute_tool` becomes a track event named after its `gen_ai.tool.name`, with a quantity of 1. A span for a tool named `web_search` arrives as a `web_search` track event for the span's company, so an event-based feature on that event name counts or bills the calls.
+Set `tool_events_enabled` to `true` in the environment's [OTLP settings](#read-the-company-from-your-own-attributes), and each span whose `gen_ai.operation.name` is `execute_tool` becomes a track event named after its `gen_ai.tool.name`, with a quantity of 1. A span for a tool named `web_search` arrives as a `web_search` track event for the span's company, so an event-based feature on that event name counts or bills the calls.
 
-The tool's name is used as the event name exactly as the span carries it. A tool span with no company, or with a name that is not a valid event name, is rejected and reported in the export response. With the setting off, which is the default, tool spans are ignored.
+A tool span with no company, or with a name that is not a valid event name, is rejected and reported in the export response.
 
 ## Reserve credits for a call
 
