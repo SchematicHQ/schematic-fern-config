@@ -1007,7 +1007,7 @@ components:
           nullable: true
         postpaid_charge_amount:
           type: integer
-          description: What the postpaid charges costs, in the currency's minor unit.
+          description: What the postpaid charge costs, in the currency's minor unit.
           format: int64
           nullable: true
         postpaid_charge_currency:
@@ -9445,9 +9445,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -9737,11 +9737,11 @@ components:
           description: >-
             Optional limit on how far the balance may go below zero, in credits.
             It is a floor on the balance rather than an allowance per invoice
-            window: the balance may run down to minus this figure, and beyond it
-            the flag check denies the same way an exhausted balance does with
-            postpaid off. Nothing resets when an invoice window rolls, so a
-            company that reaches the limit stays denied until a new grant lands
-            or the negative balance is settled. Omit for no limit.
+            window: the balance may run down to minus this figure, and beyond
+            it, usage is blocked just as it would be at zero without postpaid.
+            Nothing resets when an invoice window rolls, so a company that
+            reaches the limit stays denied until a new grant lands or the
+            negative balance is settled. Omit for no limit.
           format: double
           nullable: true
           exclusiveMinimum: true
@@ -9774,11 +9774,10 @@ components:
           type: boolean
           description: >-
             Whether consumption may continue past a zero balance. When false
-            (the default) the flag check denies once the balance is exhausted,
-            which is the existing behavior. When true, consumption continues and
-            accrues at postpaid_rate_per_unit, settled on arrears_cadence.
-            Intended for invoice-billed customers on net terms, who have no card
-            for auto top-up to charge.
+            (the default), usage is blocked once the balance runs out. When
+            true, consumption continues and accrues at postpaid_rate_per_unit,
+            settled on arrears_cadence. Intended for invoice-billed customers on
+            net terms, who have no card for auto top-up to charge.
           nullable: true
         postpaid_rate_per_unit:
           type: integer
@@ -10642,9 +10641,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -11465,9 +11464,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -23624,11 +23623,11 @@ components:
           description: >-
             Optional limit on how far the balance may go below zero, in credits.
             It is a floor on the balance rather than an allowance per invoice
-            window: the balance may run down to minus this figure, and beyond it
-            the flag check denies the same way an exhausted balance does with
-            postpaid off. Nothing resets when an invoice window rolls, so a
-            company that reaches the limit stays denied until a new grant lands
-            or the negative balance is settled. Send null to remove the limit.
+            window: the balance may run down to minus this figure, and beyond
+            it, usage is blocked just as it would be at zero without postpaid.
+            Nothing resets when an invoice window rolls, so a company that
+            reaches the limit stays denied until a new grant lands or the
+            negative balance is settled. Send null to remove the limit.
           format: double
           nullable: true
           exclusiveMinimum: true
@@ -23656,11 +23655,10 @@ components:
           type: boolean
           description: >-
             Whether consumption may continue past a zero balance. When false
-            (the default) the flag check denies once the balance is exhausted,
-            which is the existing behavior. When true, consumption continues and
-            accrues at postpaid_rate_per_unit, settled on arrears_cadence.
-            Intended for invoice-billed customers on net terms, who have no card
-            for auto top-up to charge.
+            (the default), usage is blocked once the balance runs out. When
+            true, consumption continues and accrues at postpaid_rate_per_unit,
+            settled on arrears_cadence. Intended for invoice-billed customers on
+            net terms, who have no card for auto top-up to charge.
           nullable: true
         postpaid_rate_per_unit:
           type: integer
@@ -24523,9 +24521,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -25405,9 +25403,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
