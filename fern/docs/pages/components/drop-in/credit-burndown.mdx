@@ -1,0 +1,273 @@
+---
+title: Credit Burndown
+description: One credit's balance by day, with a forecast of when it runs out.
+slug: components/drop-in/credit-burndown
+---
+
+`CreditBurndown` charts the signed-in company's daily usage of one credit, plots its balance, and forecasts when it runs out, with an "Add credits" action when that comes before the credits renew. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+
+## Usage
+
+```tsx
+import { SchematicProvider } from "@schematichq/schematic-react";
+import {
+  CreditBurndown,
+  SchematicStyles,
+} from "@schematichq/schematic-components/elements";
+
+<SchematicProvider publishableKey={publishableKey} session={session}>
+  <SchematicStyles />
+  <CreditBurndown creditId="bcr_ai" onAddCredits={() => openTopUp("bcr_ai")} />
+</SchematicProvider>;
+```
+
+A credit whose ledger lives with your billing provider has no history in Schematic, and the card renders nothing.
+
+## Props
+
+| Prop | Default | Effect |
+| --- | --- | --- |
+| `creditId` | | The credit to chart. |
+| `period` | `billing` | The window: `billing` for the current period, or `30d` and `7d` for the last 30 or 7 days, today included. |
+| `groupBy` | `feature` | Each day's bar split by feature, or one bar per day with `none`. |
+| `showForecast` | `true` | The forecast caption, its dotted line, and the axis running on to the forecast's day. |
+| `showLegend` | `true` | The key to the feature colors, the balance line, and the overage limit. |
+| `showHeader` | `true` | The heading, naming the credit, with the dates plotted beside it. |
+| `onAddCredits` | | "Add credits" calls this. |
+| `addCreditsUrl`, `addCreditsTarget` | | "Add credits" links here when there is no `onAddCredits`. |
+| `headingLevel` | `2` | The heading's level, `1` through `6`, so the card fits your page's outline. |
+| `className` | | Added to the root alongside `schematic-element schematic-card schematic-credit-burndown`. |
+| `locale` | | BCP 47 tag for number and date formatting. Falls back to the provider's `locale`, then the viewer's language. |
+| `strings` | | Copy for this card by key. Wins over the provider's `strings` and `translate`. |
+
+## The window
+
+A credit's `billing` window opens at its earliest live grant and runs to today, reaching back a year at most. A purchase or auto top-up opens it on the day it was bought. The grants that book and settle a postpaid credit's overage don't open it, so a credit running on overage alone, or holding no grant at all, shows the last 30 days. The balance is the company's own grants: a parent company's counts what its child companies draw from them, and a child company's leaves out what it draws from its parent. Days are UTC days, as the server buckets them.
+
+The heading names the credit in the plural, such as "AI credits", from the company's credit balances, and reads "Credit burndown" until they load. Beside it are the first day plotted and today.
+
+## The chart
+
+Each day's usage is a bar, and the balance is a line over the bars. Features take colors in order of their total over the window, heaviest first. With more than five features, or with draws sent without a feature, the four heaviest keep their colors and the rest share "Other". A grant or a zero-out steps the line on its day, labelled with the amount. The line's start and today's balance are labelled too. Hovering a day, or focusing the chart and pressing the arrow keys, shows its balance, its usage by feature, and anything added or removed; the arrow keys announce it to screen readers, and a visually hidden table carries every day. The chart runs left to right in every writing direction.
+
+The forecast takes the usage over the last seven days per day elapsed, today counted by the share of it gone, and runs today's balance down to zero at that rate. The caption reads one of these:
+
+| When | Caption |
+| --- | --- |
+| The balance runs out before the credits renew | "At this rate you run out around **Aug 23**, before the Aug 31 reset." in the warning color, with "Add credits" |
+| The balance lasts past the renewal | "At this rate you have enough until the **Aug 31** reset." |
+| The credit doesn't renew | "At this rate you run out around **Sep 10**.", in the warning color with "Add credits" when that is within seven days |
+| The balance is at zero | "None left." in the warning color, with "Add credits" |
+| The balance is below zero with overage still owed | "None left. 146 extra AI credits used." in the warning color, with "Add credits" |
+
+A credit billed in arrears reads the company's overage setting as it is now. While overages are on, the forecast runs down to the overage limit below zero instead of to zero, the limit is dashed in red across the chart and named in the legend (on the chart when the legend is hidden; a limit of zero, which a contract sets once other credits have used its room, is neither drawn nor named, and the credit reads as running out like one paid up front), and the caption reads one of these:
+
+| When | Caption |
+| --- | --- |
+| The balance reaches the limit before the reset | "At this rate you reach your overage limit on **Sep 2**.", with "Add credits" |
+| The balance lasts past the reset | "At this rate you have enough until the **Aug 31** reset." |
+| The credit doesn't renew | "At this rate you reach your overage limit on **Sep 16**.", with "Add credits" when that is within seven days |
+| Extra usage is under way | "170 extra AI credits used · $3.40. At this rate you reach your overage limit on **Aug 22**.", in the warning color from 80% of the limit |
+| The limit is reached | "200 extra AI credits used · $4.00. Limit reached. Extra usage is paused until you raise the limit or your invoice is paid." in red, with "Add credits" |
+
+With no overage limit there is no forecast. When the company has turned overages off, usage stops at zero: a credit above zero reads as one billed up front, and one below zero reads "None left. 146 extra AI credits used · $2.92, still billed." A step that paid overage off shows its amount on the line, like any other, and its day's numbers name it "Invoice paid", or "Forgiven" when it was written off.
+
+With no usage in the last seven days there is no forecast and no caption. A window with no usage at all reads "No usage this period.". When the company holds none of the credit and its balance stays at zero, as for a child company that draws on its parent's credits, the card reads "This account holds none of these credits." instead of charting a flat zero. A balance below zero also gets a dotted zero line across the chart.
+
+Past today, a dotted line follows the forecast and the axis runs on to the day it lands on, in red when that comes before the renewal, or within seven days for a credit that never renews. The axis reaches at most seven days past today, or as many days as are already plotted when that is more, and ends on its last day when the forecast lands later. "Add credits" shows only with `onAddCredits` or `addCreditsUrl`.
+
+```tsx
+<CreditBurndown creditId="bcr_ai" addCreditsUrl="/billing/credits" />
+```
+
+## Narrow cards
+
+On a card narrower than 24rem, the heading stacks over the dates, which drop today's year. The chart drops the labels on its first value and on grant and zero-out steps, and the forecast reaches at most a third as many days past today as are plotted, so the history keeps most of the width.
+
+## Errors
+
+A failure with nothing to show replaces the content with a short message and a "Try again" button. A 404 reads "Usage history is not available for this account.", because that status means the account is not enabled for the company billing endpoints. Every other failure reads "There was a problem retrieving your usage history." A refetch that fails with the chart on screen is reported under it rather than replacing it. In development the component logs the underlying error to the console beside the copy.
+
+## Strings
+
+Every word the card renders resolves through `strings` on the component, then on the provider, then the provider's `translate`, then English. See [Localization](/components/drop-in/localization) for how the chain works. These are the component's own keys:
+
+| Key | Default |
+| --- | --- |
+| `creditBurndownHeader` | Credit burndown, until the credit's name loads |
+| `creditBurndownLoading` | Loading usage history, read by assistive technology while the skeleton shows |
+| `creditBurndownError` | There was a problem retrieving your usage history. |
+| `creditBurndownUnavailable` | Usage history is not available for this account. |
+| `creditBurndownRange` | `{{start}} to {{end}}` |
+| `creditBurndownChartLabel` | `Usage by day, {{start}} to {{end}}` |
+| `creditBurndownColumnDate` | Date |
+| `creditBurndownBalance` | Balance |
+| `creditBurndownUsedPerDay` | Used per day |
+| `creditBurndownAdded` | Added |
+| `creditBurndownRemoved` | Removed |
+| `creditBurndownOther` | Other |
+| `creditBurndownTotal` | Usage, the bar's name with `groupBy="none"` |
+| `creditBurndownEmpty` | No usage this period. |
+| `creditBurndownNoCredits` | This account holds none of these credits. |
+| `creditBurndownForecast` | `At this rate you run out around {{date}}.` |
+| `creditBurndownForecastBeforeReset` | `At this rate you run out around {{date}}, before the {{reset}} reset.` |
+| `creditBurndownForecastAfterReset` | `At this rate you have enough until the {{reset}} reset.` |
+| `creditBurndownDepleted` | None left. |
+| `creditBurndownPastZero` | `None left. {{amount}} extra {{units}} used.` |
+| `creditBurndownExtraUsed` | `{{amount}} extra {{units}} used.` |
+| `creditBurndownExtraUsedMoney` | `{{amount}} extra {{units}} used · {{money}}.` |
+| `creditBurndownExtraBilled` | `None left. {{amount}} extra {{units}} used, still billed.` |
+| `creditBurndownExtraBilledMoney` | `None left. {{amount}} extra {{units}} used · {{money}}, still billed.` |
+| `creditBurndownForecastLimit` | `At this rate you reach your overage limit on {{date}}.` |
+| `creditBurndownOverageBlocked` | Limit reached. Extra usage is paused until you raise the limit or your invoice is paid. |
+| `creditBurndownOverageBlockedLocked` | Limit reached. Extra usage is paused until your invoice is paid. |
+| `creditBurndownOverageLimit` | `Overage limit {{limit}}` |
+| `creditBurndownInvoicePaid` | Invoice paid |
+| `creditBurndownForgiven` | Forgiven |
+| `creditBurndownAddCredits` | Add credits |
+| `retry` | Try again |
+
+The forecast's `{{date}}`, and `{{reset}}` in `creditBurndownForecastAfterReset`, render in bold wherever a translation puts them.
+
+```tsx
+<CreditBurndown creditId="bcr_ai" strings={{ creditBurndownAddCredits: "Buy credits" }} />
+```
+
+## Markup
+
+This is what the component renders, for a host styling it without `SchematicStyles`. [Styling and theming](/components/drop-in/styling) lists the shared classes. The feature colors are `--schematic-series-a` through `--schematic-series-e`, and "Other" takes `--schematic-muted`.
+
+```html
+<div class="schematic-element schematic-card schematic-credit-burndown" data-state="ready">
+  <!-- with showHeader -->
+  <div class="schematic-header">
+    <h2 class="schematic-header__title">AI credits</h2>
+    <span class="schematic-muted schematic-small schematic-credit-burndown__range">
+      <span class="schematic-credit-burndown__range-long">Aug 7 to Aug 21, 2026</span>
+      <!-- shown in place of the long range on a narrow card -->
+      <span class="schematic-credit-burndown__range-short">Aug 7 to Aug 21</span>
+    </span>
+  </div>
+
+  <div class="schematic-credit-burndown__body">
+    <figure class="schematic-credit-burndown__figure">
+      <div class="schematic-credit-burndown__chart" role="group" tabindex="0" aria-label="Usage by day, Aug 7 to Aug 21">
+        <!-- one unit per day, today and the forecast's days included -->
+        <svg class="schematic-credit-burndown__plot" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 18 100">
+          <line class="schematic-credit-burndown__baseline" />
+          <!-- the day hovered or focused -->
+          <rect class="schematic-credit-burndown__hover" />
+          <!-- one per feature per day: --a through --e, or --other -->
+          <rect class="schematic-credit-burndown__bar schematic-credit-burndown__bar--a" />
+          <!-- a credit below zero -->
+          <line class="schematic-credit-burndown__zero" />
+          <!-- a credit billed in arrears, at its overage limit -->
+          <line class="schematic-credit-burndown__limit" />
+          <polyline class="schematic-credit-burndown__line" />
+          <!-- with a forecast -->
+          <polyline class="schematic-credit-burndown__forecast" />
+        </svg>
+        <!-- a credit billed in arrears, at its overage limit -->
+        <span class="schematic-small schematic-credit-burndown__limit-label" aria-hidden="true" style="top: 95%">Overage limit 200</span>
+        <!-- the line's first value -->
+        <span class="schematic-credit-burndown__marker schematic-credit-burndown__marker--start" aria-hidden="true" style="inset-inline-start: 3%; top: 13%">
+          <span class="schematic-small schematic-credit-burndown__marker-label">940</span>
+        </span>
+        <!-- a grant, with --up, or a zero-out -->
+        <span class="schematic-credit-burndown__marker schematic-credit-burndown__marker--step schematic-credit-burndown__marker--up" aria-hidden="true" style="inset-inline-start: 23%; top: 30%">
+          <span class="schematic-small schematic-credit-burndown__marker-label">+500</span>
+        </span>
+        <!-- today; --end near the right edge -->
+        <span class="schematic-credit-burndown__marker schematic-credit-burndown__marker--dot" aria-hidden="true" style="inset-inline-start: 81%; top: 88%">
+          <span class="schematic-small schematic-credit-burndown__marker-label">130</span>
+        </span>
+        <!-- while a day is hovered or focused; --start in the right half -->
+        <div class="schematic-credit-burndown__tooltip schematic-credit-burndown__tooltip--start" id="…" role="tooltip" style="inset-inline-start: 81%">
+          <span class="schematic-credit-burndown__tooltip-date">Aug 21</span>
+          <span class="schematic-credit-burndown__tooltip-line">
+            <span class="schematic-muted">Balance</span>
+            <span class="schematic-credit-burndown__tooltip-value">130</span>
+          </span>
+          <!-- a feature's share, with its swatch -->
+          <span class="schematic-credit-burndown__tooltip-line">
+            <span class="schematic-credit-burndown__swatch schematic-credit-burndown__swatch--a" aria-hidden="true"></span>
+            <span class="schematic-muted">Video generation</span>
+            <span class="schematic-credit-burndown__tooltip-value">18</span>
+          </span>
+        </div>
+      </div>
+      <div class="schematic-muted schematic-small schematic-credit-burndown__axis" aria-hidden="true">
+        <span class="schematic-credit-burndown__axis-label">Aug 7</span>
+        <!-- today, when the axis runs on far enough past it -->
+        <span class="schematic-credit-burndown__axis-label schematic-credit-burndown__axis-today" style="inset-inline-start: 48%">Aug 21</span>
+        <!-- --warning when the forecast lands before the reset -->
+        <span class="schematic-credit-burndown__axis-label schematic-credit-burndown__axis-label--warning">Aug 23</span>
+      </div>
+      <div class="schematic-hidden">
+        <table>
+          <caption>Usage by day, Aug 7 to Aug 21</caption>
+          <!-- a Date column, then one per tooltip line, and a row per day -->
+        </table>
+      </div>
+    </figure>
+
+    <!-- with showLegend; one item per feature when the days are split -->
+    <ul class="schematic-credit-burndown__legend">
+      <li class="schematic-credit-burndown__legend-item">
+        <span class="schematic-credit-burndown__swatch schematic-credit-burndown__swatch--a" aria-hidden="true"></span>
+        Video generation
+      </li>
+      <li class="schematic-credit-burndown__legend-item">
+        <span class="schematic-credit-burndown__swatch schematic-credit-burndown__swatch--line" aria-hidden="true"></span>
+        Balance
+      </li>
+    </ul>
+
+    <!-- --warning when the credit runs out before the reset or has run out -->
+    <p class="schematic-small schematic-credit-burndown__caption schematic-credit-burndown__caption--warning">
+      At this rate you run out around <strong>Aug 23</strong>, before the Aug 31 reset.
+      <!-- with onAddCredits; an <a> with the same classes for addCreditsUrl -->
+      <button class="schematic-link-button schematic-credit-burndown__add" type="button">Add credits</button>
+    </p>
+    <!-- a window with no usage, in place of the forecast -->
+    <p class="schematic-muted schematic-small schematic-credit-burndown__caption">No usage this period.</p>
+  </div>
+
+  <!-- a failed refetch with the chart on screen -->
+  <p class="schematic-status-note schematic-error" role="alert">…</p>
+</div>
+```
+
+While loading, the root carries `data-state="pending"` and `aria-busy="true"`, with a visually hidden `schematic-hidden` loading label and a `schematic-skeleton`: a heading bar when `showHeader` is set, then a `schematic-credit-burndown__skeleton-plot` cell. On a failure with nothing to show, the root carries `data-state="error"` and holds a `schematic-status` row.
+
+## Build it yourself
+
+[`useCreditUsageHistory`](/components/build-your-own/hooks#usecreditusagehistory) reads one credit's history by day. [`deriveCreditBurndown`](/components/build-your-own/derivations#credit-burndown) turns it into days, series, and a forecast, with the values formatted beside the raw ones. Check `external` before deriving, since a credit on your billing provider's ledger comes back with no days.
+
+```tsx
+import {
+  deriveCreditBurndown,
+  useCreditUsageHistory,
+} from "@schematichq/schematic-components/elements";
+
+function RunsOut() {
+  const { data } = useCreditUsageHistory("bcr_ai");
+  if (data === undefined) return <Skeleton />;
+  if (data.external) return null;
+
+  const { days, forecast, resetText } = deriveCreditBurndown(data, { locale: "en-US" });
+  const today = days[days.length - 1];
+  return (
+    <section>
+      {today && <p>{today.balanceText} left</p>}
+      {forecast?.kind === "runsOut" && (
+        <p>
+          Runs out around {forecast.zeroText}
+          {forecast.beforeReset && resetText !== undefined && `, before the ${resetText} reset`}
+        </p>
+      )}
+      {forecast?.kind === "depleted" && <p>None left.</p>}
+    </section>
+  );
+}
+```
