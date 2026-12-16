@@ -1,0 +1,309 @@
+---
+title: Usage Controls
+description: The limits on a company's credit spend, for the whole company and for single people, with a dialog to add, change, and remove them.
+slug: components/drop-in/usage-controls
+---
+
+`UsageControls` lists the signed-in company's [usage controls](/billing/usage-controls): the caps on how many credits the whole company, or one person in it, may spend per period or on any single use. Each limit shows when it resets, and a chip says when it is nearly or fully used. With `allowEdit`, a customer's admin adds, changes, and removes limits from inside your product. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+
+## Usage
+
+{/* samples: nocheck, UsageControls is newer than the package version the sample check pins */}
+```tsx
+import { SchematicProvider } from "@schematichq/schematic-react";
+import {
+  SchematicStyles,
+  UsageControls,
+} from "@schematichq/schematic-components/elements";
+
+<SchematicProvider publishableKey={publishableKey} session={session}>
+  <SchematicStyles />
+  <UsageControls credits={["bcr_ai"]} allowEdit={isBillingAdmin} />
+</SchematicProvider>;
+```
+
+`allowEdit` only decides whether the card shows its controls. Any session for the company can call the routes that write limits, so turn it on for the people your product lets manage them.
+
+The card renders nothing without a session, when the company holds no credits and has no limits, and when the routes answer 403 or 404, which they do while spend policies are not enabled for the account.
+
+## Props
+
+| Prop | Default | Effect |
+| --- | --- | --- |
+| `credits` | | Credit ids whose limits to show and offer when adding one. Every credit when absent. |
+| `allowEdit` | `false` | "Add a policy" below the list and "Edit" on each row. |
+| `showHeader` | `true` | The "Usage controls" heading, with the credit's name beside it when every limit is in one credit. |
+| `headingLevel` | `2` | The heading's level, `1` through `6`, so the card fits your page's outline. |
+| `className` | | Added to the root alongside `schematic-element schematic-card schematic-usage-controls`. |
+| `locale` | | BCP 47 tag for number and date formatting. Falls back to the provider's `locale`, then the viewer's language. |
+| `strings` | | Copy for this card by key. Wins over the provider's `strings` and `translate`. |
+
+## The list
+
+The company's own limits come first, then each person's, by name. Within one, shorter periods come before longer ones and a per-use cap comes last. Each row names who the limit is for, "Everyone at Acme" for the whole company or the person's name, and its cap, such as "10,000 AI credits per billing period" or "25 AI credits per use". A limit that resets says when, in the viewer's time zone. When every limit is in one credit, the heading names it once; across several credits, each row names its own.
+
+The card shows spend only when it matters. A limit at 80% of its cap shows "Near limit · 44 of 50", and one used up shows "Limit reached · 50 of 50". Rows under 80% show no spend. A per-use cap has no period to fill and never shows a chip.
+
+With no limits, the card reads "No usage controls" and "Everyone shares the company balance."
+
+## Adding and changing limits
+
+With `allowEdit`, "Add a policy" opens a dialog. It shows only when the company holds at least one of the credits the card covers, since those are the credits a new limit can cap. The dialog asks for:
+
+| Field | Choices |
+| --- | --- |
+| Credit | The credits the company holds, narrowed by `credits`. Shown only when there is more than one. |
+| Applies to | **Everyone**, the whole company, or **One person**, picked from a list |
+| Limit | **Per period**, a cap that resets, or **Per use**, a cap on any single use |
+| Period | **Hourly**, **Daily**, **Weekly**, **Monthly**, or **Billing period** |
+| Amount | The number of credits |
+
+Periods run on UTC: an hour from the top of the hour, a day from midnight, a week from Monday, and a month from the 1st. **Billing period** follows the company's plan period, falls back to the calendar month without a subscription, and is offered only for the whole company. Under the amount, a line previews the limit and its first reset, such as "Up to 500 AI credits a month, resets Dec 1".
+
+Each person, and the company, holds one cap per period and one per-use cap per credit. The dialog turns off the periods and the per-use cap that the chosen scope already has, with a note saying why. If someone else adds the same limit while the dialog is open, the save fails with "There is already a limit for that period. Edit that one instead."
+
+The person list holds the 20 people who use the credit most, by name, filled out with people who have not used it yet when there is room. In a larger company the dialog says how many it shows, "Showing 20 of 140 people: those who use these credits most." To cap someone outside the list, your team sets the limit in Schematic or through the API.
+
+"Edit" on a row opens the same dialog with who the limit is for, its credit, and its kind as fixed text. An edit changes the amount and, for a per-period cap, the period. To change anything else, remove the limit and add another. "Remove" in that dialog asks "Remove this limit?" once before it goes.
+
+The audit log records changes made from the card without naming the person who made them.
+
+## Errors
+
+A failure with nothing to show replaces the content with "There was a problem retrieving usage controls." and a "Try again" button. A failure to load the company's credits shows the same message when there are no limits to list, because without the credits the card has nothing to offer. A refetch that fails with the list on screen is reported under it rather than replacing it. In development the component logs the underlying error to the console beside the copy.
+
+In the dialog, a failed save reads "There was a problem saving this limit." and a failed removal reads "There was a problem removing this limit." If the person list fails to load, the dialog says so with a "Try again" link.
+
+## Strings
+
+Every word the card renders resolves through `strings` on the component, then on the provider, then the provider's `translate`, then English. See [Localization](/components/drop-in/localization) for how the chain works. These are the component's own keys:
+
+| Key | Default |
+| --- | --- |
+| `usageControlsHeader` | Usage controls |
+| `usageControlsLoading` | Loading usage controls, read by assistive technology while the skeleton shows |
+| `usageControlsError` | There was a problem retrieving usage controls. |
+| `usageControlsEmpty` | No usage controls |
+| `usageControlsEmptyNote` | Everyone shares the company balance. |
+| `usageControlsAdd` | Add a policy |
+| `usageControlsEdit` | Edit |
+| `usageControlsEditLabel` | `Edit limit for {{scope}}: {{cap}}`, the Edit button's accessible name |
+| `usageControlsEveryone` | Everyone, for the whole company when its name is unknown, and in the dialog |
+| `usageControlsEveryoneAt` | `Everyone at {{company}}` |
+| `usageControlsUnknownUser` | Unknown user |
+| `usageControlsPerHour` | `{{amount}} {{credits}} per hour` |
+| `usageControlsPerDay` | `{{amount}} {{credits}} per day` |
+| `usageControlsPerWeek` | `{{amount}} {{credits}} per week` |
+| `usageControlsPerMonth` | `{{amount}} {{credits}} per month` |
+| `usageControlsPerBillingPeriod` | `{{amount}} {{credits}} per billing period` |
+| `usageControlsPerUse` | `{{amount}} {{credits}} per use` |
+| `usageControlsResets` | `Resets {{when}}` |
+| `usageControlsNearLimit` | `Near limit · {{used}} of {{limit}}` |
+| `usageControlsLimitReached` | `Limit reached · {{used}} of {{limit}}` |
+| `usageControlsAddTitle` | Add a policy |
+| `usageControlsEditTitle` | Edit policy |
+| `usageControlsClose` | Close |
+| `usageControlsCredit` | Credit |
+| `usageControlsAppliesTo` | Applies to |
+| `usageControlsOnePerson` | One person |
+| `usageControlsPerson` | Person |
+| `usageControlsChoosePerson` | Choose a person |
+| `usageControlsNoPeople` | This company has no people yet. |
+| `usageControlsPeopleShown` | `Showing {{shown}} of {{total}} people: those who use these credits most.` |
+| `usageControlsPeopleLoading` | Loading people… |
+| `usageControlsPeopleError` | There was a problem loading people. |
+| `usageControlsKind` | Limit |
+| `usageControlsKindWindow` | Per period |
+| `usageControlsKindPerUse` | Per use |
+| `usageControlsPeriod` | Period |
+| `usageControlsHourly` | Hourly |
+| `usageControlsDaily` | Daily |
+| `usageControlsWeekly` | Weekly |
+| `usageControlsMonthly` | Monthly |
+| `usageControlsBillingPeriod` | Billing period |
+| `usageControlsAmount` | `Amount ({{credits}})` |
+| `usageControlsPreviewWindow` | `Up to {{amount}} {{credits}} {{period}}, resets {{when}}` |
+| `usageControlsPreviewPerUse` | `Up to {{amount}} {{credits}} on any one use` |
+| `usageControlsPreviewHour` | an hour |
+| `usageControlsPreviewDay` | a day |
+| `usageControlsPreviewWeek` | a week |
+| `usageControlsPreviewMonth` | a month |
+| `usageControlsPreviewBillingPeriod` | a billing period |
+| `usageControlsTaken` | Already has a limit, the hover text on a period or per-use cap that is turned off |
+| `usageControlsTakenPeriods` | Periods that already have a limit are turned off. |
+| `usageControlsTakenPerUse` | This already has a per-use limit. |
+| `usageControlsSave` | Save |
+| `usageControlsCancel` | Cancel |
+| `usageControlsRemove` | Remove |
+| `usageControlsRemoveConfirm` | Remove this limit? |
+| `usageControlsRemoveYes` | Remove |
+| `usageControlsRemoveNo` | Keep |
+| `usageControlsSaveError` | There was a problem saving this limit. |
+| `usageControlsDuplicateError` | There is already a limit for that period. Edit that one instead. |
+| `usageControlsRemoveError` | There was a problem removing this limit. |
+| `retry` | Try again |
+
+`{{credits}}` is the credit's name, singular or plural to match the amount beside it. `{{period}}` in `usageControlsPreviewWindow` is one of the `usageControlsPreview*` period keys.
+
+{/* samples: nocheck, UsageControls is newer than the package version the sample check pins */}
+```tsx
+<UsageControls strings={{ usageControlsHeader: "Spending limits", usageControlsAdd: "Add a limit" }} />
+```
+
+## Markup
+
+This is what the component renders, for a host styling it without `SchematicStyles`. The dialog renders inside the root while it is open. [Styling and theming](/components/drop-in/styling) lists the shared classes.
+
+```html
+<div class="schematic-element schematic-card schematic-usage-controls" data-state="ready">
+  <!-- with showHeader -->
+  <div class="schematic-header">
+    <h2 class="schematic-header__title" id="…">Usage controls</h2>
+    <!-- when every limit is in one credit -->
+    <span class="schematic-muted schematic-small schematic-usage-controls__credit-name">AI credits</span>
+  </div>
+
+  <ul class="schematic-usage-controls__list" aria-labelledby="…">
+    <!-- data-status is ok, near (80% used), or reached -->
+    <li class="schematic-usage-controls__row" data-status="near">
+      <div class="schematic-usage-controls__top">
+        <span class="schematic-usage-controls__what">
+          <span class="schematic-usage-controls__scope">
+            Everyone at Acme
+            <!-- when the limits span several credits -->
+            <span class="schematic-muted schematic-small schematic-usage-controls__row-credit"> · AI credits</span>
+          </span>
+          <!-- near or reached; --reached at the cap -->
+          <span class="schematic-chip schematic-usage-controls__status schematic-usage-controls__status--near">Near limit · 44 of 50</span>
+        </span>
+        <span class="schematic-usage-controls__end">
+          <!-- with allowEdit -->
+          <button class="schematic-link-button schematic-usage-controls__edit" type="button" aria-label="Edit limit for Everyone at Acme: 50 AI credits per day">Edit</button>
+        </span>
+      </div>
+      <span class="schematic-muted schematic-small schematic-usage-controls__cap">50 AI credits per day</span>
+      <!-- a per-period cap -->
+      <span class="schematic-muted schematic-small schematic-usage-controls__resets">Resets 12:00 AM</span>
+    </li>
+  </ul>
+  <!-- with no limits, in place of the list -->
+  <div class="schematic-usage-controls__empty">
+    <p class="schematic-usage-controls__empty-title">No usage controls</p>
+    <p class="schematic-muted schematic-small schematic-usage-controls__empty-note">Everyone shares the company balance.</p>
+  </div>
+
+  <!-- with allowEdit, when the company holds a credit the card covers -->
+  <button class="schematic-cta schematic-cta--small schematic-cta--outline schematic-usage-controls__add" type="button">Add a policy</button>
+
+  <!-- a failed refetch with the list on screen -->
+  <p class="schematic-status-note schematic-error" role="alert">…</p>
+</div>
+```
+
+The dialog:
+
+```html
+<dialog class="schematic-dialog schematic-usage-controls__dialog" aria-labelledby="…" open>
+  <div class="schematic-dialog__header">
+    <h2 class="schematic-dialog__title" id="…">Add a policy</h2>
+    <button class="schematic-dialog__close" aria-label="Close">…</button>
+  </div>
+  <div class="schematic-dialog__body">
+    <form class="schematic-usage-controls__form">
+      <!-- a select field: Credit when adding with several credits, Person -->
+      <div class="schematic-usage-controls__field">
+        <label class="schematic-usage-controls__label" for="…">Person</label>
+        <select class="schematic-select schematic-usage-controls__input" id="…">
+          <option class="schematic-select__option" value="">Choose a person</option>
+        </select>
+        <!-- the person list's count, loading, empty, or error line -->
+        <p class="schematic-muted schematic-small schematic-usage-controls__note">Showing 20 of 140 people: those who use these credits most.</p>
+      </div>
+      <!-- a choice field: Applies to, Limit, Period -->
+      <div class="schematic-usage-controls__field">
+        <span class="schematic-usage-controls__label" id="…">Period</span>
+        <div class="schematic-usage-controls__group" role="group" aria-labelledby="…">
+          <!-- --chips on Period -->
+          <div class="schematic-toggle schematic-usage-controls__toggle schematic-usage-controls__toggle--chips">
+            <button class="schematic-toggle__option" type="button" aria-pressed="true">Hourly</button>
+            <!-- a period the scope already has -->
+            <button class="schematic-toggle__option" type="button" aria-pressed="false" disabled title="Already has a limit">Daily</button>
+          </div>
+          <p class="schematic-muted schematic-small schematic-usage-controls__note">Periods that already have a limit are turned off.</p>
+        </div>
+      </div>
+      <!-- when editing, in place of Credit, Applies to, and Limit -->
+      <p class="schematic-usage-controls__fixed">
+        <span class="schematic-usage-controls__fixed-scope">Everyone at Acme</span>
+        <span class="schematic-muted schematic-small">AI credits · Per period</span>
+      </p>
+      <div class="schematic-usage-controls__field">
+        <label class="schematic-usage-controls__label" for="…">Amount (AI credits)</label>
+        <input class="schematic-usage-controls__input" id="…" type="number" inputmode="decimal" />
+      </div>
+      <p class="schematic-muted schematic-small schematic-usage-controls__preview" id="…">Up to 500 AI credits a month, resets Dec 1</p>
+      <!-- a failed save or removal -->
+      <p class="schematic-error schematic-usage-controls__failure" role="alert">There was a problem saving this limit.</p>
+      <div class="schematic-usage-controls__actions">
+        <!-- when editing; the confirmation replaces it -->
+        <button class="schematic-link-button schematic-usage-controls__remove" type="button">Remove</button>
+        <span class="schematic-usage-controls__confirm" id="…">Remove this limit?</span>
+        <span class="schematic-usage-controls__actions-end">
+          <button class="schematic-cta schematic-cta--small schematic-cta--ghost" type="button">Cancel</button>
+          <button class="schematic-cta schematic-cta--small" type="submit">Save</button>
+          <!-- while confirming: Keep, then Remove -->
+          <button class="schematic-cta schematic-cta--small schematic-usage-controls__remove-yes" type="button">Remove</button>
+        </span>
+      </div>
+    </form>
+  </div>
+</dialog>
+```
+
+While loading, the root carries `data-state="pending"` and `aria-busy="true"`, with a visually hidden `schematic-hidden` loading label and a `schematic-skeleton`: a heading bar when `showHeader` is set, then rows with `scope` and `limit` cells. On a failure with nothing to show, the root carries `data-state="error"` and holds a `schematic-status` row.
+
+## Build it yourself
+
+[`useCreditSpendPolicies`](/components/build-your-own/hooks#usecreditspendpolicies) reads every limit in the company and writes them. [`deriveUsageControls`](/components/build-your-own/derivations#usage-controls) turns the list into ordered rows with the amounts formatted and a status, and lists the credits a new limit can cap.
+
+{/* samples: nocheck, UsageControls is newer than the package version the sample check pins */}
+```tsx
+import {
+  deriveUsageControls,
+  useCreditBalances,
+  useCreditSpendPolicies,
+} from "@schematichq/schematic-components/elements";
+
+const PER: Record<string, string> = {
+  hour: "an hour",
+  day: "a day",
+  week: "a week",
+  month: "a month",
+  billingPeriod: "a billing period",
+};
+
+function Limits({ userId }: { userId: string }) {
+  const { data, create, isMutating } = useCreditSpendPolicies({ credits: ["bcr_ai"] });
+  const balances = useCreditBalances();
+  if (data === undefined || balances.data === undefined) return <Skeleton />;
+
+  const { rows } = deriveUsageControls(data, balances.data, { credits: ["bcr_ai"], locale: "en-US" });
+  return (
+    <section>
+      {rows.map((row) => (
+        <p key={row.id}>
+          {row.userName ?? "Everyone"}: {row.limitText} {row.unitName}
+          {row.period === null ? " per use" : ` ${PER[row.period]}`}
+          {row.status !== "ok" && ` (${row.consumedText} used)`}
+        </p>
+      ))}
+      <button
+        disabled={isMutating}
+        onClick={() => void create({ creditId: "bcr_ai", userId, windowAmount: 500, windowUnit: "day" })}
+      >
+        Cap at 500 a day
+      </button>
+    </section>
+  );
+}
+```
