@@ -251,6 +251,8 @@ Set `tool_events_enabled` to `true` in the environment's [OTLP settings](#read-t
 
 A tool span with no company, or with a name that is not a valid event name, is rejected and reported in the export response.
 
+If you [send through an OpenTelemetry Collector](#send-through-an-opentelemetry-collector), add `execute_tool` to the operation names in the filter's pattern. The filter drops tool spans otherwise.
+
 ## Shape a feature run as one trace
 
 A feature that calls a model several times, such as an agent that answers a support ticket, is one trace. Open a root span for the run, and make each model call and tool call a child of it.
