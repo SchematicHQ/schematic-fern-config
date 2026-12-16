@@ -285,17 +285,17 @@ Apart from the credits it burns, every inference event records what the call cos
 3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, Claude models on Amazon Bedrock, and Gemini models on the Gemini API and on Vertex AI. It applies them to the token counts the same way the credit burn applies your rates.
 4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, such as a model you host yourself, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
 
-A list price matches on the event's `provider`, so send the provider's name as shown here. Each provider also matches under the name OpenTelemetry's GenAI conventions give it.
+A list price matches on the event's `provider` and `response_model`. Send the provider's name as shown here, or the name OpenTelemetry's GenAI conventions give it.
 
-| Models | `provider` | Also matches |
+| Models | `provider` | OpenTelemetry name |
 |---|---|---|
-| Anthropic | `anthropic` | |
-| OpenAI | `openai` | |
+| Anthropic | `anthropic` | `anthropic` |
+| OpenAI | `openai` | `openai` |
 | Claude on Amazon Bedrock | `bedrock` | `aws.bedrock` |
 | Gemini on the Gemini API | `gemini` | `gcp.gemini` |
 | Gemini on Vertex AI | `vertex_ai` | `gcp.vertex_ai` |
 
-Other models on Bedrock, and partner models on Vertex AI, have no list price. The [Model Prices tab](#price-models-at-your-own-rates) shows the provider and model name each list price is stored under, and an event takes a list price when its `provider` and `response_model` match one.
+Other models on Bedrock, and partner models on Vertex AI, have no list price. The [Model Prices tab](#price-models-at-your-own-rates) shows the provider and model name each list price is stored under.
 
 When a list price changes or Schematic corrects one, Schematic reprices the events it already priced at the old rate. An event that carried its own cost keeps it, and so does an event your rate sheet prices. Cost never changes the credits an event burns.
 
