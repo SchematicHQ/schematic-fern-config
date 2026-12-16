@@ -5367,6 +5367,116 @@ components:
         - name
         - updated_at
       title: CompanyResponseData
+    CompanySpendPolicyCreditResponseData:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        plural_name:
+          type: string
+          nullable: true
+        singular_name:
+          type: string
+          nullable: true
+      required:
+        - id
+        - name
+      title: CompanySpendPolicyCreditResponseData
+    CompanySpendPolicyResponseData:
+      type: object
+      properties:
+        billing_credit_id:
+          type: string
+        company_id:
+          type: string
+          description: The company the policy applies in
+          nullable: true
+        consumed:
+          type: number
+          description: >-
+            Credits spent in the current window. Set only by the routes that
+            read usage, and only for a window cap.
+          format: double
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        credit:
+          allOf:
+            - $ref: '#/components/schemas/CompanySpendPolicyCreditResponseData'
+          description: The credit the policy caps; null only if the credit is gone.
+          nullable: true
+        headroom:
+          type: number
+          description: >-
+            Credits left in the current window. Set only by the routes that read
+            usage, and only for a window cap.
+          format: double
+          nullable: true
+        id:
+          type: string
+        label:
+          type: string
+          nullable: true
+        max_per_draw:
+          type: number
+          format: double
+          nullable: true
+        resets_at:
+          type: string
+          description: >-
+            When the current window ends. Set only by the routes that read
+            usage, and only for a window cap.
+          format: date-time
+          nullable: true
+        scope_type:
+          $ref: '#/components/schemas/CreditSpendPolicyScope'
+        updated_at:
+          type: string
+          format: date-time
+        user:
+          allOf:
+            - $ref: '#/components/schemas/CompanySpendPolicyUserResponseData'
+          description: >-
+            For a user policy, the user it limits; null on a company policy or
+            if the user is gone.
+          nullable: true
+        user_id:
+          type: string
+          description: For a user policy, the user whose spend in the company it limits
+          nullable: true
+        window_amount:
+          type: number
+          format: double
+          nullable: true
+        window_count:
+          type: integer
+          format: int64
+        window_unit:
+          allOf:
+            - $ref: '#/components/schemas/CreditSpendWindowUnit'
+          nullable: true
+      required:
+        - id
+        - billing_credit_id
+        - scope_type
+        - window_count
+        - created_at
+        - updated_at
+      title: CompanySpendPolicyResponseData
+    CompanySpendPolicyUserResponseData:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+      title: CompanySpendPolicyUserResponseData
     CompanySubscriptionResponseData:
       type: object
       properties:
@@ -11762,7 +11872,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: '#/components/schemas/CreditSpendPolicyResponseData'
+                      $ref: '#/components/schemas/CompanySpendPolicyResponseData'
                     title: ListCompanySpendPoliciesResponseData
                     maxItems: 250
                   params:
