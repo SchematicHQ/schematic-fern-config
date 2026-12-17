@@ -1,0 +1,47 @@
+---
+title: Zuora integration
+description: What to set up in your Zuora tenant before you connect it to Schematic, and what Schematic creates there when you do.
+
+slug: integrations/zuora
+---
+
+Connect a Zuora tenant to a Schematic environment and Schematic imports your product catalog, mirrors accounts and subscriptions as companies, and grants credits when Zuora collects payment for a mapped rate plan. Each environment connects to one tenant: development or staging to a Zuora sandbox, production to your production tenant.
+
+Schematic calls Zuora with OAuth client credentials from a Zuora API user, never with a person's login. Zuora calls Schematic through callouts that Schematic creates and signs. The next section is what a Zuora administrator sets up once per tenant; send it to them as is.
+
+## What your Zuora administrator sets up
+
+| Step | In Zuora | Notes |
+|---|---|---|
+| 1. API user | **Administration > Manage Users > Add Single API User**. Platform role: a custom role with **API Write Access**, **Events & Notifications View Access** and **Events & Notifications Manage Access** checked (**Manage User Roles > Platform**). Billing role: **Zuora Billing Standard User**. Payments role: **Zuora Payments Standard User**. | Any Billing and Payments role grants the reads Schematic makes; the standard roles are enough. The Events & Notifications permissions let Schematic create the callouts. |
+| 2. OAuth client | Open the API user, **OAuth Clients**, create one per Schematic environment | Zuora shows the secret once. Send the client ID and secret through a password manager. |
+| 3. IP allowlist | If the Platform role lists **Allowable Login IP Address Ranges**, add `52.55.21.237` | Production environments call Zuora from this address. Callouts to Schematic need nothing on your side. |
+| 4. Orders | Confirm Orders is enabled | Schematic learns about subscriptions from the **Order Processed** event. The legacy subscribe and amend calls do not raise it. |
+| 5. Child companies, optional | Add a custom field on **Subscription** that identifies the child, such as `storehash__c`, and tell Schematic its API name | A subscription with the field set imports as a child company of its account, keyed by the field's value. Leave it blank on the account's own subscriptions. |
+
+Zuora returns `403 Forbidden` on connect if the user cannot manage events and notifications. The integration page shows the failure with a **Retry** button; grant the permission and retry rather than reconnecting.
+
+## Connecting in Schematic
+
+Open **Integrations > Zuora** in the environment you want to connect.
+
+| Field | Value |
+|---|---|
+| **Zuora Environment** | The REST endpoint for your tenant's data center. Sandboxes and production tenants differ; pick **Other Zuora host** for one not listed. |
+| **Client ID**, **Client Secret** | From step 2 |
+| **Subscription Company Key Field** | From step 5, if you use one |
+| **Import account hierarchy** | Mirror Zuora parent accounts as company hierarchies |
+
+Click **Connect to Zuora**. Schematic then:
+
+1. Imports your product catalog. Products and rate plans appear as billing products you can map to plans and credit bundles.
+2. Creates three signed callouts in your tenant, scoped to this environment: **Schematic - Payment Changed**, **Schematic - Order Processed** and **Schematic - Refund Changed**. They appear under **Settings > Notifications**.
+3. In a production environment, imports all accounts and subscriptions. In development and staging it imports the catalog only, and you choose how much account history to bring in: click **Import Accounts** on the integration page and pick a timeframe, such as the last 60 days. Schematic imports the accounts updated in that timeframe and their subscriptions.
+
+The integration page shows each callout and when Schematic last received one. If a connected tenant stops sending callouts during business hours, the Schematic team gets an alert and follows up with you.
+
+## After connecting
+
+- Map rate plans to plans in the plan editor, and map rate plans to credit bundles under **Integrations > Zuora**. Schematic grants a bundle's credits when Zuora records payment for an invoice item on a mapped rate plan.
+- To rotate credentials, create a new OAuth client on the API user in Zuora and enter its client ID and secret on the integration page. Schematic checks them against your tenant before saving them, and callouts and mappings stay in place. Delete the old client in Zuora afterward.
+- Disconnecting deletes the callouts in your tenant and the credentials and mappings in Schematic. The OAuth client stays in Zuora until you delete it.
