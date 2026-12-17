@@ -14280,6 +14280,22 @@ components:
             type: string
           type: object
           description: Key-value pairs to identify company associated with track event
+        cost:
+          type: object
+          description: What the work behind this event cost you. Requires a secret API key
+          properties:
+            amount:
+              type: string
+              description: >-
+                Cost as a decimal string in major currency units (dollars, not
+                cents, for usd), with at most 8 decimal places
+            currency:
+              type: string
+              description: ISO 4217 currency code for amount
+          required:
+            - amount
+            - currency
+          title: EventBodyTrackCost
         event:
           type: string
           description: The name of the type of track event
@@ -14329,24 +14345,25 @@ components:
         cost:
           type: string
           description: >-
-            What the inference call cost, as a decimal amount in currency
-            (dollars, not cents, for usd). Absent when the call has no price,
-            for other event types, and when listing events.
+            What the event cost, as a decimal amount in currency (dollars, not
+            cents, for usd). Set on inference events that have a price and on
+            track events sent with a cost. Absent when listing events.
           nullable: true
         cost_source:
           allOf:
             - $ref: '#/components/schemas/InferenceCostSource'
           description: >-
-            Where the inference call's cost came from: provided when the request
-            reported it, list_price when Schematic priced it from the model's
-            list price, unpriced when neither applied. Absent for other event
-            types and when listing events.
+            Where the cost came from: provided when the request reported it,
+            list_price when Schematic priced an inference call from the model's
+            list price, unpriced when an inference call has no price. Absent on
+            track events sent without a cost, for other event types, and when
+            listing events.
           nullable: true
         currency:
           type: string
           description: >-
-            Lowercase ISO currency code for cost. Absent for other event types
-            and when listing events.
+            Lowercase ISO currency code for cost. Absent on track events sent
+            without a cost, for other event types, and when listing events.
           nullable: true
         enriched_at:
           type: string
