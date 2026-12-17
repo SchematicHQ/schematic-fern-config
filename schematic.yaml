@@ -6589,6 +6589,21 @@ components:
         - settled
         - source
       title: CompanyCreditBalanceResponseData
+    CompanyCreditDeductionResponseData:
+      type: object
+      properties:
+        company_id:
+          type: string
+        credit_id:
+          type: string
+        quantity:
+          type: number
+          format: double
+      required:
+        - company_id
+        - credit_id
+        - quantity
+      title: CompanyCreditDeductionResponseData
     CompanyCreditOverdraftResponseData:
       type: object
       properties:
@@ -13625,6 +13640,27 @@ components:
         - id
         - name
       title: DatastreamCompanyPlan
+    DeductCompanyCreditsRequestBody:
+      type: object
+      properties:
+        company_id:
+          type: string
+        credit_id:
+          type: string
+        idempotency_key:
+          type: string
+          nullable: true
+          maxLength: 255
+        quantity:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+      required:
+        - company_id
+        - credit_id
+        - quantity
+      title: DeductCompanyCreditsRequestBody
     DeleteBillingPlanCreditGrantRequestBody:
       type: object
       properties:
@@ -28377,6 +28413,46 @@ paths:
                   - data
                   - params
                 title: CountBillingCreditsResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /billing/credits/deductions:
+    post:
+      operationId: deductCompanyCredits
+      summary: Deduct company credits
+      tags:
+        - credits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeductCompanyCreditsRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyCreditDeductionResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: DeductCompanyCreditsParams
+                required:
+                  - data
+                  - params
+                title: DeductCompanyCreditsResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
