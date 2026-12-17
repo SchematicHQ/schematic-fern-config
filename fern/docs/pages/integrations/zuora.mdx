@@ -13,9 +13,9 @@ Schematic calls Zuora with OAuth client credentials from a Zuora API user, never
 
 | Step | In Zuora | Notes |
 |---|---|---|
-| 1. API user | **Administration > Manage Users**, add a single API user with read on the product catalog, accounts, subscriptions, orders, invoices, payments and refunds; permission to manage events and notifications; and API write access on the Platform role | Reads import the catalog and companies and the invoice behind each payment. Events and notifications access creates the callouts. |
+| 1. API user | **Administration > Manage Users > Add Single API User**. Platform role: a custom role with **API Write Access**, **Events & Notifications View Access** and **Events & Notifications Manage Access** checked (**Manage User Roles > Platform**). Billing role: **Zuora Billing Standard User**. Payments role: **Zuora Payments Standard User**. | Any Billing and Payments role grants the reads Schematic makes; the standard roles are enough. The Events & Notifications permissions let Schematic create the callouts. |
 | 2. OAuth client | Open the API user, **OAuth Clients**, create one per Schematic environment | Zuora shows the secret once. Send the client ID and secret through a password manager. |
-| 3. IP allowlist | If the Platform role sets **Allowable Login IP Address Ranges**, add `52.55.21.237` | Production environments call Zuora from this address. Callouts to Schematic need nothing on your side. |
+| 3. IP allowlist | If the Platform role lists **Allowable Login IP Address Ranges**, add `52.55.21.237` | Production environments call Zuora from this address. Callouts to Schematic need nothing on your side. |
 | 4. Orders | Confirm Orders is enabled | Schematic learns about subscriptions from the **Order Processed** event. The legacy subscribe and amend calls do not raise it. |
 | 5. Child companies, optional | Add a custom field on **Subscription** that identifies the child, such as `storehash__c`, and tell Schematic its API name | A subscription with the field set imports as a child company of its account, keyed by the field's value. Leave it blank on the account's own subscriptions. |
 
