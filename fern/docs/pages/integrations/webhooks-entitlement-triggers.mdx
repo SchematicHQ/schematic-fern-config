@@ -94,8 +94,8 @@ These events fire on the outcome of a credit auto-topup:
 | Event | When it fires |
 | --- | --- |
 | `auto.topup.success` | An auto-topup completes and the credits are granted |
-| `auto.topup.hard.failure` | An auto-topup attempt fails and will not be retried |
-| `auto.topup.retry.exceeded` | An auto-topup has failed too many consecutive times |
+| `auto.topup.hard.failure` | A charge is hard-declined, such as for an expired card, or fails for a reason other than a decline |
+| `auto.topup.retry.exceeded` | A soft decline is the company's third or later failed top-up in 24 hours, or Schematic stops retrying a hard decline. Soft-decline retries continue after it fires, and each later soft decline in that window sends it again |
 
 ### Payload
 
