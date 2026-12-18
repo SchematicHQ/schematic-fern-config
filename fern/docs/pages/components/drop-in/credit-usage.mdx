@@ -49,9 +49,9 @@ A company with no credits, on a plan that draws on none, renders nothing.
 
 ## Balance details
 
-Each card shows the remaining balance, such as "3,100 AI credits remaining". When the plan grants the credit per license, a line under it shows the plan's total per period, the license count times the per-license amount that makes it up, any company grant on top, and the day it renews.
+Each card shows the remaining balance, such as "3,100 AI credits remaining". A credit billed in arrears that owes unpaid overage adds a line such as "146 extra AI credits used", and its remaining balance leaves that overage out: 0 while the credit has nothing else, and 354 after a later 500-credit grant against 146 owed. The line stays until the overage invoice is paid, even after a later grant lifts the balance. When the plan grants the credit per license, a line under it shows the plan's total per period, the license count times the per-license amount that makes it up, any company grant on top, and the day it renews.
 
-"See balance details" opens the ledger: the live grants behind the balance, newest first. Each grant names where it came from (included in the plan, a bundle purchase, an auto top-up, or a promotional grant) and when it resets or expires. The server leaves expired and zeroed-out grants out. A credit with no grants shows neither the ledger nor usage by user.
+"See balance details" opens the ledger: the live grants behind the balance, newest first. Each grant names where it came from (included in the plan, a bundle purchase, an auto top-up, or a promotional grant) and when it resets or expires. The server leaves expired and zeroed-out grants out, and the component leaves out the overdraft, settlement, and forgiveness grants that book and clear a postpaid credit's overage. A credit with no grants shows neither the ledger nor usage by user. A credit that holds only unpaid overage has no ledger rows but still shows usage by user.
 
 ## Usage by user
 
@@ -72,6 +72,7 @@ Every word the component renders resolves through `strings` on the component, th
 | `creditUsageError` | There was a problem retrieving your credits. |
 | `creditUsageUnavailable` | Credits are not available for this account. |
 | `creditUsageRemaining` | `{{amount}} {{units}} remaining` |
+| `creditUsageExtraUsed` | `{{amount}} extra {{units}} used` |
 | `creditUsageBuyMore` | Buy More |
 | `creditUsageSeeDetails`, `creditUsageHideDetails` | See balance details, Hide balance details |
 | `creditUsageSeeAll`, `creditUsageHideAll` | `See all ({{total}})`, Hide all |
@@ -121,6 +122,8 @@ This is what the component renders, for a host styling it without `SchematicStyl
             <!-- a <button> with onBuyMore, an <a> with buyMoreUrl -->
             <button class="schematic-cta schematic-cta--small schematic-credit-usage__buy-more">Buy More</button>
           </div>
+          <!-- unpaid overage on a credit billed in arrears -->
+          <p class="schematic-muted schematic-small schematic-credit-usage__extra">146 extra AI credits used</p>
           <!-- a per-license plan grant -->
           <p class="schematic-muted schematic-small schematic-credit-usage__composition">…</p>
         </div>
@@ -174,4 +177,4 @@ While loading, the root carries `data-state="pending"` and `aria-busy="true"`, w
 
 ## Build it yourself
 
-[`useCreditBalances`](/components/build-your-own/hooks#usecreditbalances) returns the balances with their grants, and `useCreditUserUsage(creditId)` returns one credit's usage by user. [`deriveCreditUsage`](/components/build-your-own/derivations) turns the balances into each credit's remaining amount, ledger rows by kind with their dates, and the plan composition.
+[`useCreditBalances`](/components/build-your-own/hooks#usecreditbalances) returns the balances with their grants, and `useCreditUserUsage(creditId)` returns one credit's usage by user. [`deriveCreditUsage`](/components/build-your-own/derivations) turns the balances into each credit's remaining amount, its unpaid overage, ledger rows by kind with their dates, and the plan composition. Show usage by user when `source.grants` is not empty rather than when `ledger` is, so a credit that holds only overage keeps its breakdown.
