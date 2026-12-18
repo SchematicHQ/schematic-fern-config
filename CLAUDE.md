@@ -113,6 +113,7 @@ show changes its API.
 ```sh
 npx fern-api check          # not `npx fern check`: the root package.json has an unrelated "fern" package
 python3 scripts/prose_lint.py
+python3 scripts/check_api_reference.py   # every docs.yml API reference route has a spec operation and a public audience
 npm ci --prefix scripts/samples && python3 scripts/check_samples.py
 python3 scripts/check_server_samples.py   # needs go, mvn, javac, dotnet and ruby; --lang narrows it
 ```
