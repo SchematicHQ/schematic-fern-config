@@ -382,6 +382,23 @@ That returns 10 credits to the balance through an adjustment grant, and those 10
 - **Adjustment grants do not expire quickly.** They carry a rolling 1-year expiration that extends with each refund, so they will not lapse while in active use.
 - **Negative events create negative usage records.** Each refund writes a corresponding negative record to the credit usage ledger for auditing.
 
+## Deduct credits from a company
+
+Deduct credits to take part of a company's balance back, such as when you move some of a purchase to another company or correct a grant that was too large. [Zeroing out a grant](#zero-out-grant) removes the whole grant, while a deduction removes the quantity you choose.
+
+On the company's **Credits** tab, open the menu on the credit type under **Credit Balance**, choose **Deduct credits**, and enter **Credits to deduct**. From the API, call [Deduct Company Credits](#deduct-company-credits). Both take a secret API key or a member with the **Companies** permission.
+
+![The Deduct credits dialog on a company's Credits tab](../../assets/images/billing/burndown-deduct-credits.png)
+
+A deduction draws on the company's grants the way usage does:
+
+- It follows the [consumption order](#consumption-order), so one deduction can span several grants.
+- It is all or nothing. When the balance cannot cover the quantity, Schematic deducts nothing and returns a 400.
+- On a credit the plan [bills in arrears](/billing/empty-credit-balances#bill-in-arrears), the part past zero is invoiced as usage, up to the [overdraft limit](/billing/empty-credit-balances#overdraft-limit). The 400 comes only when the balance and the remaining allowance together fall short.
+- A retry that sends the same `idempotency_key` deducts nothing and succeeds.
+
+The ledger records a deduction as usage with the reason `manual_adjustment`, which the dashboard labels "Deduction". Deductions are not consumption, so [usage controls](/billing/usage-controls) and consumed-credit reports leave them out.
+
 ## Auto top-up
 
 Auto top-up buys credits automatically when a company's balance falls below a threshold, so customers are not cut off mid-workflow. You turn it on in the plan's credit grant, and choose whether you or the customer controls it. See [Credit Bundles and Auto Top-Up](/billing/credit-bundles-and-top-ups#auto-top-up) for setup, retries, and the webhook events.
@@ -399,6 +416,10 @@ Auto top-up buys credits automatically when a company's balance falls below a th
 ### Zero out grant
 
 [Zero Out Grant](/api-reference/billing-credits/zero-out-grant) sets a specific grant's remaining balance to zero, for when a grant needs cancelling.
+
+### Deduct company credits
+
+[Deduct Company Credits](/api-reference/billing-credits/deduct-company-credits) takes `company_id`, `credit_id`, `quantity`, and an optional `idempotency_key`, and removes that quantity of one credit from the company as described in [Deduct credits from a company](#deduct-credits-from-a-company).
 
 ### List feature usage
 
