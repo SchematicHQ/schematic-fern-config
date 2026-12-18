@@ -19,7 +19,7 @@ Bundles belong to a credit type. Go to **Catalog** > **Credits**, open the credi
 
 1. Name the bundle, such as "Medium Bundle (10% off)".
 2. Set the credit quantity.
-3. Set a price. Pricing larger bundles at a lower rate per credit encourages customers to buy more at once.
+3. Set a price. Pricing larger bundles at a lower rate per credit encourages customers to buy more at once. A bundle on a credit with no price has no price either, so the form leaves this step out. See [Bundles on a credit with no price](#bundles-on-a-credit-with-no-price).
 4. Set the **Expiry Type**: a duration, the end of a billing period, or no expiry. These are the same options a one-time credit grant has. See [Grant expiration](/billing/credit-burndown#grant-expiration).
 
 <Info>The price you set on a bundle is the basis for recognizing revenue from those credits. See [Revenue Recognition Data](/billing/revenue-recognition).</Info>
@@ -31,6 +31,12 @@ A bundle is not available to customers until it is live in your catalog. Go to *
 On the **Live Credit Bundles** list in your catalog configuration, each bundle reads "Compatible with all plans" by default. Click it to open **Plan Compatibility Settings** and choose the plans under **Compatible Plans**. The change applies everywhere the bundle is live.
 
 A company can buy any live bundle compatible with its plan, whatever top-up policy its credit grant uses. The customer portal shows a buy-more option on a credit balance when at least one live bundle for that credit is compatible with the company's plan.
+
+### Bundles on a credit with no price
+
+A credit created without a price, as on an account that bills through Zuora or outside Schematic, can still have bundles. Use them to grant credits you sell outside Schematic, such as a bundle you map to a Zuora rate plan so that Zuora's payment grants its credits. See [After connecting](/integrations/zuora#after-connecting).
+
+Schematic never sells a bundle with no price. You cannot add it to a catalog or make it live, and checkout refuses it with a 400: "This credit bundle has no price, so it can't be bought through checkout." The API refuses a non-zero `price` or any `currency_prices` on such a bundle, and the credit's response carries `unpriced: true`.
 
 ### Where bundle credits go in the balance
 
