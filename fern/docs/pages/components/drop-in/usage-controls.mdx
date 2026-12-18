@@ -4,7 +4,7 @@ description: The limits on a company's credit spend, for the whole company and f
 slug: components/drop-in/usage-controls
 ---
 
-`UsageControls` lists the signed-in company's [usage controls](/billing/usage-controls): the caps on how many credits the whole company, or one person in it, may spend per period or on any single use. Each limit shows when it resets, and a chip says when it is nearly or fully used. With `allowEdit`, a customer's admin adds, changes, and removes limits from inside your product. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+`UsageControls` lists the signed-in company's [usage controls](/billing/usage-controls): the caps on how many credits the whole company, or one person in it, may spend per period or on any single use. Each limit with a period shows when it resets, and a chip says when it is nearly or fully used. With `allowEdit`, a customer's admin adds, changes, and removes limits from inside your product. The card loads from the company billing API, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
 
 ## Usage
 
@@ -23,7 +23,7 @@ import {
 
 `allowEdit` only decides whether the card shows its controls. Any session for the company can call the routes that write limits, so turn it on for the people your product lets manage them.
 
-The card renders nothing without a session, when the company holds no credits and has no limits, and when the routes answer 403 or 404, which they do while spend policies are not enabled for the account.
+The card renders nothing without a session, when the company holds no credits and has no limits, and when the routes answer 403 or 404; they answer 404 while spend policies are not enabled for the account.
 
 ## Props
 
@@ -289,7 +289,7 @@ function Limits({ userId }: { userId: string }) {
     <section>
       {rows.map((row) => (
         <p key={row.id}>
-          {row.userName ?? "Everyone"}: {row.limitText} {row.unitName}
+          {row.userId === null ? "Everyone" : (row.userName ?? "Unknown user")}: {row.limitText} {row.unitName}
           {row.period === null ? " per use" : ` ${PER[row.period]}`}
           {row.status !== "ok" && ` (${row.consumedText} used)`}
         </p>
