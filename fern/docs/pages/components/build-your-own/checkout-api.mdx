@@ -71,7 +71,9 @@ While the customer is on Stripe's page, the checkout reads `pending_payment` wit
 - A `PUT` at the current version closes the session at Stripe and reopens the cart with the change applied. When the customer has already paid, it answers 409 instead. This is how the cancel page lets the customer change the cart and try again.
 - A finalize of another checkout for the same company closes this one's session first, and answers 409 when the customer is already paying on it.
 
-A session that expires at Stripe hands the cart back as `open`. A cart that Stripe's page cannot sell answers the finalize with 400 and `This cart can't be paid on the hosted checkout page. Pay with a card on this page instead.`: a cancellation, and a new subscription whose cart carries a credit bundle or a new one-time add-on. Finalize those carts in-page.
+When the session expires at Stripe, the checkout returns to `open` and you can finalize it again.
+
+Stripe's page can't take a cancellation, or a new subscription whose cart includes a credit bundle or a new one-time add-on. Finalizing one of those carts with `collect` answers 400 with `This cart can't be paid on the hosted checkout page. Pay with a card on this page instead.` Finalize them without `collect` and take the card in your own form.
 
 ## With useCheckout
 
