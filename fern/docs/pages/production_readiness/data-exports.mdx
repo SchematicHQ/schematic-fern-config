@@ -33,8 +33,7 @@ curl -X POST https://api.schematichq.com/data-exports \
   -H "Content-Type: application/json" \
   -d '{
     "export_type": "credit-balance",
-    "output_file_type": "csv",
-    "notification_email_recipient_email_addresses": ["finance@example.com"]
+    "output_file_type": "csv"
   }'
 
 curl https://api.schematichq.com/data-exports/$DATA_EXPORT_ID \
@@ -46,7 +45,7 @@ curl -OJ https://api.schematichq.com/data-exports/$DATA_EXPORT_ID/artifact \
 
 Schematic deletes the file three days after the export completes, so download it within that window. [List data exports](/api-reference/data-exports/list-data-exports) returns earlier exports, filtered by `export_type` and `status`.
 
-To email account members when the export completes, set `notification_email_recipient_email_addresses` at the top level of the request, beside `export_type`, to a list of up to 100 of their emails. Every export type accepts it, and an address that does not belong to an account member fails the create request with a `400`. Without it, Schematic sends no email and you retrieve the file through the API.
+Every export type can email account members when it completes: list their emails in `notification_email_recipient_email_addresses`, beside `export_type`.
 
 When you send `metadata`, its `export_type` must match the request's `export_type`. An ID filter sent as an empty string fails the create request with a `400`, so omit a filter you do not want to apply.
 
@@ -133,4 +132,4 @@ The CSV has these columns:
 
 ## Permissions
 
-In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. A `credit-ledger` export also needs **Plan & Billing**, the permission that guards the credit ledger, and a member without it gets a `403`. A request authenticated with a secret key needs neither permission. See [Roles & permissions](/production_readiness/roles-and-permissions).
+In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. A `credit-ledger` export also needs **Plan & Billing**. See [Roles & permissions](/production_readiness/roles-and-permissions).
