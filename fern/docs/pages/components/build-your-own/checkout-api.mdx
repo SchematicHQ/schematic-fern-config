@@ -16,7 +16,7 @@ A checkout is a resource on the [Components API](/api-reference/components). You
 | `POST /checkouts/{checkout_id}/finalize` | [Finalize a checkout](/api-reference/components/checkouts/finalize-checkout) | Charges the cart at `version` and applies it to the subscription, or with `collect` sends the customer to Stripe's hosted page to pay. |
 | `GET /checkouts` | [List checkouts](/api-reference/components/checkouts/list-checkouts) | The checkouts this session opened, filtered by `statuses`. |
 
-Every route takes the temporary access token your server mints for the company, in the `X-Schematic-Api-Key` header, as [Session and access tokens](/components/build-your-own/session) describes, so the token fixes the company and a checkout cannot name another payer.
+Every route takes the temporary access token your server mints for the company, in the `X-Schematic-Api-Key` header, as [Session and access tokens](/components/build-your-own/session) describes, so the token fixes the company and a checkout cannot name another payer. A token minted with a [catalog scope](/components/build-your-own/session#limiting-the-token-to-one-catalog) also fixes the catalog: a plan, add-on, or credit bundle outside it answers `plan_unavailable`, `add_on_unavailable`, or `credit_bundle_unavailable`, and the plan and add-ons the company already has stay accepted.
 
 ## Lifecycle
 

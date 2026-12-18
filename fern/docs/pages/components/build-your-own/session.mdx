@@ -104,6 +104,25 @@ curl -X POST https://api.schematichq.com/temporary-access-tokens \
 
 The user must already exist in Schematic and belong to the company `lookup` names. A lookup that matches no user returns 404, and a user who belongs to a different company returns 400. `user_lookup` takes up to 20 pairs, and each key and value can be up to 256 characters. A token that names a user is minted for one person, so pass the same user as `user` in the [session](#the-session).
 
+### Limiting the token to one catalog
+
+`scopes` is optional and limits what the token can reach. A `catalog` scope names one [catalog](/catalog/catalogs) by its ID, and the token then reads and buys from that catalog only. Pass it when your server knows which product the signed-in user is buying, so a request edited in the browser cannot reach another product's plans.
+
+```bash
+curl -X POST https://api.schematichq.com/temporary-access-tokens \
+  -H "X-Schematic-Api-Key: $SCHEMATIC_SECRET_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"resource_type": "company", "lookup": {"id": "acme-inc"}, "scopes": {"catalog": {"id": "cat_abc123"}}}'
+```
+
+With a catalog scope, the Components API answers as if that catalog were the only one:
+
+- `GET /catalog/view` returns the token's catalog, even for a component connected to another catalog in the Component Builder. A request that names a different catalog, such as `GET /catalogs/{catalog_id}/view` or a `catalogId` prop, answers 404.
+- A checkout refuses a plan, add-on, or credit bundle outside the catalog with the `plan_unavailable`, `add_on_unavailable`, or `credit_bundle_unavailable` [problem](/components/build-your-own/checkout-api#problems). The plan and add-ons the company already has are not checked, so a company on a plan from another catalog can still check out without leaving it.
+- The company's credit balances mark a balance purchasable only when a bundle for that credit is in the catalog.
+
+The token's response repeats the scope as `scopes`. A catalog ID that matches no catalog answers 404, and a scope type other than `catalog`, or a catalog scope with any key besides `id`, answers 400. Catalogs are [account-wide](/catalog/catalogs#catalogs-are-account-wide), so one catalog ID works in every environment. A token minted without `scopes` reaches every catalog.
+
 ## The session
 
 `session` on the provider says whose billing is being read and how:
