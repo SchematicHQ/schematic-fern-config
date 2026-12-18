@@ -228,6 +228,16 @@ Credit checks in client lease mode follow the same rule: while the cache is not 
 
 Flag checks are safe to call before the cache is ready, because they go to the API in the meantime. If your app should not take traffic until it can evaluate checks from Redis, have its own startup or readiness check wait until the Replicator's `/ready` returns `200`. Most SDKs also expose the readiness they use for checks. See the cache readiness section of your SDK's page: [Go](/developer_resources/sdks/go#cache-readiness), [Node.js](/developer_resources/sdks/nodejs#cache-readiness), [Python](/developer_resources/sdks/python#cache-readiness), [Java](/developer_resources/sdks/java#cache-readiness), [C#](/developer_resources/sdks/csharp#replicator-mode), or [Ruby](/developer_resources/sdks/ruby#replicator-mode).
 
+To gate startup on the SDK itself, call its readiness check from a Kubernetes `startupProbe`. In Replicator mode the check returns true without a network call once the Replicator reports ready and the rules engine has loaded. Before then it calls the Schematic API to verify the API key and returns true if the key works, so a true result means the SDK can serve flag checks, not that it serves them from Redis. The API call takes up to 5 seconds, so set the probe's `timeoutSeconds` above 5. Keep the check out of liveness and ongoing readiness probes. It depends on Schematic's API, and an API outage would take every pod out of service while flag checks keep serving cached values or defaults.
+
+| SDK | Readiness check | Minimum version |
+|---|---|---|
+| Node.js | [`isReady()`](/developer_resources/sdks/nodejs#start-up-check) | 1.6.13 |
+| Python | [`is_ready()`](/developer_resources/sdks/python#readiness-checks) | 1.4.12 |
+| Java | [`isReady()`](/developer_resources/sdks/java#readiness-checks) | 1.6.11 |
+| C# | [`IsReadyAsync()`](/developer_resources/sdks/csharp#start-up-checks) | 1.7.6 |
+| Ruby | [`ready?`](/developer_resources/sdks/ruby#startup-check) | 1.5.11 |
+
 # Configuration
 
 The Replicator is configured entirely through environment variables. Durations use Go's format: `500ms`, `45s`, `30m`, `1h30m`.
