@@ -183,8 +183,6 @@ Rolled-over credits expire at the next reset. They carry forward one period, not
 
 Rollover is only offered for monthly, quarterly, and yearly grants. Daily and weekly grants reset too often for it to be meaningful.
 
-A company's next reset for a credit is the earliest date one of its plan or add-on grants for that credit renews. The dashboard shows that date on the company's usage for each feature that draws on the credit, and the API returns it as `credit_reset_at` (see [List feature usage](#list-feature-usage)). When no plan or add-on grant renews the credit, the dashboard shows when the soonest grant expires instead.
-
 ### Grant expiration
 
 Set **Reset** to "No reset" and the grant becomes one-time. **Grant Expiration** then controls how long the credits last:
@@ -413,9 +411,7 @@ Auto top-up buys credits automatically when a company's balance falls below a th
 
 Use this to show customers their consumption patterns over time.
 
-For a credit entitlement, read `credit_reset_at` to tell customers when their credits next reset. List Feature Usage and the `entitlement` on a [flag check](/api-reference/features/check-flag) both carry it. It is the earliest date a plan or add-on grant for that credit renews, so a company with a monthly plan grant and a yearly add-on grant for the same credit reports the monthly date. It is null when only manual grants or purchased bundles fund the credit; `credit_grant_details` lists when each of those grants expires.
-
-`metric_reset_at`, `month_reset`, and `period` (`metric_period` on a flag check) are deprecated for credit entitlements, because they follow the entitlement's usage period rather than the credit grant. `usage` is deprecated for them too, since it counts events rather than credits; read `credit_used` instead.
+For a credit entitlement, `credit_reset_at` is when the company's credits next reset. List Feature Usage and the `entitlement` on a [flag check](/api-reference/features/check-flag) both return it. When more than one recurring grant funds the credit, it is the earliest of their reset dates.
 
 ## Conclusion
 
