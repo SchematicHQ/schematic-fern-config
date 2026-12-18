@@ -239,7 +239,8 @@ export function Wallet() {
               </li>
             ))}
           </ul>
-          {credit.ledger.length > 0 && <TopSpenders creditId={credit.creditId} />}
+          {credit.extraUsed && <p>{credit.extraUsed.amount} extra {credit.extraUsed.units} used</p>}
+          {credit.source.grants.length > 0 && <TopSpenders creditId={credit.creditId} />}
           {credit.purchasable && <button onClick={() => open({ steps: { initial: "credits" } })}>Buy more</button>}
         </section>
       ))}
