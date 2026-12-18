@@ -70,6 +70,19 @@ Live Add-ons are the add-ons a customer can attach to a subscription in checkout
 
 Live Credit Bundles are the credit packs a customer can buy, each with its own price, credit amount, expiration, and plan compatibility. See [Credit Burndown](/billing/credit-burndown) for how purchased credits are spent.
 
+### Letting buyers choose a credit amount
+
+A bundle sells a fixed number of credits, so a buyer who needs 2,350 credits either buys 3,000 or assembles the amount from several bundles. Turn on **Custom Credit Amount** under Live Credit Bundles and the buyer types the number of credits instead, at a per-credit price. Each rule covers one credit type, and **Add Rule** adds a rule for another.
+
+| Field | What it sets |
+| --- | --- |
+| **Credit Type** | The credit the buyer receives. |
+| **Price per Credit** | The price of one credit, once for each currency the credit type is priced in. Left empty, the credit type's own price applies. A credit type with no price can't be sold this way. |
+| **Minimum Credits** and **Maximum Credits** | The smallest and largest amount a buyer can enter. |
+| **Expiry** | When the purchased credits expire, with the same options as a bundle. |
+
+In [checkout](/components/drop-in/checkout#the-steps), the custom amount appears on the Credits step after the catalog's bundles. A catalog with no live bundles can still turn the rule on, and its checkout then offers the custom amount alone. Schematic bills the amount the buyer entered at the per-credit price as one line on the invoice and adds one credit grant for it with the rule's expiry. Like a bundle, a custom amount can be bought with a plan or on its own.
+
 ## Connecting a catalog to a component
 
 Every component sells from exactly one catalog. Open a component in the Component Builder (**Components > Classic Builder**) and choose its catalog from the dropdown in the top toolbar, beside the preview data selector. Checkout, the pricing table, and the plan picker inside that component then draw only on the plans in the catalog you chose. Click **Save** to apply the change.
