@@ -73,7 +73,11 @@ Under User-controlled top-ups the customer changes their own threshold and amoun
 
 ### When a top-up fires
 
-A top-up fires when a draw leaves the balance at or below the threshold. If several draws cross the threshold close together, only one top-up is purchased. If the purchase fails, Schematic retries on the next draw from the balance.
+A top-up fires when a draw leaves the balance at or below the threshold. If several draws cross the threshold close together, only one top-up is purchased.
+
+When the charge is declined, Schematic retries it on a schedule set by the kind of decline. A soft decline, such as a processing error, retries up to six times, starting an hour later and backing off to a day apart. A hard decline, such as an expired card, retries once a day up to three times, and draws from the balance trigger no top-up for the next 24 hours. When the customer saves a different card, Schematic lifts that pause and charges the new card right away.
+
+A credit's top-up stops after five failed charges in 24 hours, whatever path drove them. Schematic makes no further attempt, even on a newly saved card, until fewer than five failures fall within the last 24 hours.
 
 Three webhook events report each attempt: `auto.topup.success`, `auto.topup.hard.failure`, and `auto.topup.retry.exceeded`. A hard failure carries the Stripe error code when the failure originated there, so you can tell a declined card from a missing payment method. Subscribe to them under **Settings** > **Integrations** > **Webhooks**, and see [Entitlement & Credit Trigger Webhooks](/integrations/webhooks/entitlement-triggers#auto-topup-events) for the payloads.
 
