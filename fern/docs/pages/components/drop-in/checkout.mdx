@@ -78,7 +78,7 @@ Each drop-in opens the checkout through a handler you pass. [Plan Manager](/comp
 | `steps` | `skip`, `hideSkipped` and `initial`. See [The steps](#the-steps). |
 | `display` | `showPeriodToggle`, `showCurrencySelector`, `showBillingDisclaimer`, `currencies`, `layout`, `summary` and `container`. See [Layout](#layout). |
 | `catalogId` | Read `GET /catalogs/{catalog_id}/view` rather than the environment's catalog. |
-| `onComplete(result)` | Called after the charge, and after the customer confirmed it where the payment needed that. The billing data the purchase changed is already reloading. |
+| `onComplete(result)` | Called after the charge, and after the customer confirmed it where the payment needed that. The billing data the purchase changed is already reloading. When the change applied but its charge failed, `result.paymentFailure` carries the reason and the open invoice's `invoiceUrl`, and the dialog stays open. See [When the payment fails](#when-the-payment-fails). |
 | `onProblems(problems)` | Called each time the server's list of what is wrong with the cart changes. An empty list arrives before the first price. |
 | `onStepChange(step)` | Called with each step shown: `plan`, `autoTopup`, `usage`, `addOns`, `addOnUsage`, `credits` or `payment`. |
 | `formatProblem(problem)` | Your words for a problem, chosen by `problem.code`; return `undefined` to show the server's message. See [Problems](#problems). |
@@ -179,11 +179,15 @@ The codes are the `CheckoutProblemCode` values the [Components API](/api-referen
 
 ## Payment
 
-The checkout pays with the company's default method on file, and lists any other method on file under it with a Use action. A new card goes through Stripe's Payment Element on a setup intent, so the checkout step needs `@stripe/stripe-js` and `@stripe/react-stripe-js`, the same peers as [Payment Methods](/components/drop-in/payment-methods); they load only when the form opens. A card saved there pays for this checkout and joins the company's methods on file as the default.
+The checkout pays with the company's default method on file, and lists any other method on file under it with a Use action. A new card goes through Stripe's Payment Element on a setup intent, so the checkout step needs `@stripe/stripe-js` and `@stripe/react-stripe-js`, the same peers as [Payment Methods](/components/drop-in/payment-methods); they load only when the form opens. A card saved there pays for this checkout and joins the company's methods on file. It becomes the company's default once the checkout is paid, so a declined card leaves the default as it was.
 
-When the charge needs the customer, as with 3-D Secure, the finalize answers with a client secret and the dialog confirms the payment with Stripe before `onComplete`. A confirmation the customer fails or abandons leaves the checkout completed on the server. The action then reads Confirm payment and retries the confirmation alone, naming the card again because Stripe takes it off a failed intent, and `onComplete` fires once it goes through.
+When the charge needs the customer, as with 3-D Secure, the finalize answers with a client secret and the dialog confirms the payment with Stripe before `onComplete`. When the customer fails or abandons the confirmation, the action reads Confirm payment and retries the confirmation alone, naming the card again because Stripe takes it off a failed intent, and `onComplete` fires once it goes through. Under the **Activate when paid** [Plan activation](/catalog/lifecycle#plan-activation) setting, an upgrade waits for that payment, so the error adds "Your plan has not changed." and the checkout stays [pending payment](/components/build-your-own/checkout-api#lifecycle) until the customer pays or the hold lapses.
 
 The tax ID saves on its own, when the field is left and again before a finalize, rather than on the cart. The agreement's text, when the catalog asks for one, may carry Markdown links; new copy clears the box, because accepting one wording is not accepting another.
+
+### When the payment fails
+
+Under **Activate immediately**, and for a cart that setting doesn't hold, such as one that buys a credit bundle, a change can apply while its charge fails. `onComplete` fires, because the change is made, and its result carries `paymentFailure` for a host that handles the failure itself. The dialog then stays open, and the steps give way to a notice that reads "Your plan has changed, but the payment failed:" followed by the provider's reason, with a Pay invoice link to the open invoice and Close. Nothing is priced or charged again from there. A payment the customer has just confirmed through 3-D Secure closes the dialog as usual.
 
 ## Before it can load
 
@@ -215,6 +219,7 @@ The root is `schematic-dialog schematic-checkout`, or a `section.schematic-check
 | `schematic-checkout__nav` | Back, and Next while the summary is held. |
 | `schematic-checkout__summary`, `__summary-title` | The right column, an `aside` with `aria-busy` while pricing. |
 | `schematic-checkout__action` | Next, or Pay now and its error, under the summary; sticky to the bottom of what scrolls when stacked. |
+| `schematic-checkout__unpaid`, `__unpaid-actions`, `__pay-invoice` | In place of the layout once a change applied unpaid: the notice, then the Pay invoice link and Close. |
 | `schematic-checkout__lines`, `__line`, `__line-amount`, `__lines--one-time`, `__line--one-time`, `__lines-caption` | What the cart holds, one line each, with the lines charged once grouped under a caption. |
 | `schematic-checkout__totals`, `__total`, `__total--due`, `__total-amount`, `__total--proration`, `__proration-toggle`, `__proration`, `__proration-line` | Proration with its Show details toggle, discount, tax, the period's total, the credit applied and the amount due now. |
 | `schematic-checkout__disclaimer` | The renewal, trial-end, scheduled-change, next-invoice proration and remaining-credit lines under the totals. |
@@ -222,7 +227,7 @@ The root is `schematic-dialog schematic-checkout`, or a `section.schematic-check
 
 ## Localizing it
 
-The dialog's copy lives under `checkout*` keys: `checkoutTitle`, the step names `checkoutStepPlan`, `checkoutStepAutoTopup`, `checkoutStepUsage`, `checkoutStepAddOns`, `checkoutStepAddOnUsage`, `checkoutStepCredits` and `checkoutStepPayment`, the actions `checkoutNext`, `checkoutPay`, `checkoutConfirm` and `checkoutConfirmPayment`, and the `checkoutPromo*`, `checkoutTaxId*`, `checkoutProration*`, `checkoutDisclaimer*` and `checkoutTrial*` groups. `locale` formats every amount and date, so `locale="de-DE"` renders `1.852,53 $` and a German date, and `strings` renames one key:
+The dialog's copy lives under `checkout*` keys: `checkoutTitle`, the step names `checkoutStepPlan`, `checkoutStepAutoTopup`, `checkoutStepUsage`, `checkoutStepAddOns`, `checkoutStepAddOnUsage`, `checkoutStepCredits` and `checkoutStepPayment`, the actions `checkoutNext`, `checkoutPay`, `checkoutConfirm` and `checkoutConfirmPayment`, the payment failures `checkoutPaymentFailed`, `checkoutPaymentFailedHeld`, `checkoutUnpaid` and `checkoutPayInvoice`, and the `checkoutPromo*`, `checkoutTaxId*`, `checkoutProration*`, `checkoutDisclaimer*` and `checkoutTrial*` groups. `locale` formats every amount and date, so `locale="de-DE"` renders `1.852,53 $` and a German date, and `strings` renames one key:
 
 ```tsx
 import { Checkout } from "@schematichq/schematic-components/elements";

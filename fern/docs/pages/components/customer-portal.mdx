@@ -56,6 +56,8 @@ Schematic checkout is built on top of Stripe. When a customer completes a checko
 2. Schematic syncs the subscription state back and immediately provisions or revokes the corresponding entitlements in your app
 3. Stripe handles all downstream billing: invoicing, payment retries, and receipts
 
+A card the customer enters in checkout becomes their default payment method once the checkout is paid. When a plan change applies but its charge fails, as under the **Activate immediately** [Plan activation](/catalog/lifecycle#plan-activation) setting, the portal shows a dialog that reads "Your plan has changed, but the payment failed:" followed by the provider's reason, with a Pay invoice link to the open invoice. The Plan Manager keeps the same notice and link until the next checkout starts or the page reloads. Under **Activate when paid**, a failed 3-D Secure confirmation on an upgrade adds "Your plan has not changed." to the error.
+
 **Payment UI is rendered via Stripe Elements.** Card data is collected directly by Stripe's secure frontend library and never passes through Schematic or your servers. This means you do not need to maintain a Cardholder Data Environment (CDE). [Stripe's PCI DSS compliance](https://stripe.com/guides/pci-compliance) covers the full payment collection flow.
 
 Schematic ensures that customer billing state stays in sync between Stripe and Schematic.
