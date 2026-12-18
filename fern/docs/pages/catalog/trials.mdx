@@ -6,7 +6,7 @@ slug: catalog/trials
 
 You can enable whether a plan has a trial or not when creating or editing a plan. Because editing a plan [creates a new plan version](/catalog/plans#plan-versions), trials configurations can be adjusted whenever a new plan version is published. When a trial period is defined for a plan, Schematic will ensure that the company receives the corresponding entitlements for that period the first time they are assigned that plan. 
 
-You choose whether payment is required up front under [Trials in Lifecycle settings](/catalog/lifecycle#trials). If it is required, the company converts into the corresponding paid plan automatically when the trial ends. If not, the company moves to your [Trial Expiry Plan](/catalog/lifecycle#trial-expiry-plan). A company that is already paying for another plan always needs a payment method to start a trial, and converts when it ends. See [Trial eligibility](#trial-eligibility).
+You choose whether payment is required up front under [Trials in Lifecycle settings](/catalog/lifecycle#trials). If it is required, the company converts into the corresponding paid plan automatically when the trial ends. If not, the company moves to your [Trial Expiry Plan](/catalog/lifecycle#trial-expiry-plan).
 
 <img
 src="../../assets/images/catalog/catalog-plans-trial.png"
@@ -48,7 +48,7 @@ A credit grant that already tops up or bills in arrears on a plan with a trial k
 
 ## When a Stripe trial ends
 
-Stripe decides what happens to a subscription whose trial ends with no payment method on file, using the subscription's `trial_settings.end_behavior.missing_payment_method` setting. When Schematic starts a trial, it sets that value from the **Payment Method** rule in [Lifecycle settings](/catalog/lifecycle#trials): `create_invoice` when a payment method is required, and `cancel` when it is not. A trial that starts on a subscription that already charges always gets `create_invoice`, because Stripe cancels the whole subscription when a trial ends with `cancel`. A trial created in Stripe, or one whose setting is changed in Stripe, keeps the value Stripe has, and Schematic follows the result even when it differs from your Lifecycle settings.
+Stripe decides what happens to a subscription whose trial ends with no payment method on file, using the subscription's `trial_settings.end_behavior.missing_payment_method` setting. When Schematic starts a trial, it sets that value from the **Payment Method** rule in [Lifecycle settings](/catalog/lifecycle#trials): `create_invoice` when a payment method is required, and `cancel` when it is not. A trial created in Stripe, or one whose setting is changed in Stripe, keeps the value Stripe has, and Schematic follows the result even when it differs from your Lifecycle settings.
 
 | Stripe setting | Stripe subscription after the trial | The company in Schematic |
 | --- | --- | --- |
@@ -66,7 +66,9 @@ Trial eligibility decides whether Schematic offers a company a trial at all, and
 
 **One trial per company** is the default. Once a company holds a subscription that charges money, Schematic stops offering it a trial on any plan from then on. A $0 subscription, such as a free plan assigned at signup, does not spend that eligibility, and neither does an abandoned checkout.
 
-**One trial per plan** lets a company trial each plan once. A company already paying for Starter can start a trial on Pro, and a company that has trialed Pro cannot trial Pro a second time. That company needs a payment method on file to start the Pro trial, whatever the **Payment Method** rule says, and Stripe invoices it for Pro when the trial ends. Extending, cancelling, or deleting a trial does not make a company eligible again for a plan it already trialed.
+**One trial per plan** lets a company trial each plan once. A company already paying for Starter can start a trial on Pro, and a company that has trialed Pro cannot trial Pro a second time. Extending, cancelling, or deleting a trial does not make a company eligible again for a plan it already trialed.
+
+<Note>A company already paying for another plan needs a payment method on file to start a trial, whatever the **Payment Method** rule says, and Stripe invoices it when the trial ends. Stripe cancels the whole subscription when a trial ends with no payment method, which would also end the plan the company pays for.</Note>
 
 Choose one trial per plan when customers evaluate your plans separately, such as a core plan they buy now and a higher tier they grow into a year later. Keep the default when the trial is how a customer starts with you and each company should get exactly one.
 
