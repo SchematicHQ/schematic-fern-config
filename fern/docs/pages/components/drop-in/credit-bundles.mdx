@@ -39,7 +39,7 @@ import {
 
 ## What is on offer
 
-The list holds the bundles checkout would offer, in catalog order. A bundle is left out when the company's plan cannot buy it, or when it has no price in the currency the company pays in: the subscription's currency, else the catalog's first. A company on no plan sees only the bundles every plan may buy.
+The list holds the bundles checkout would offer, in catalog order. A bundle is left out when the company's plan cannot buy it, or when it has no price in the currency the company pays in: the subscription's currency, else the catalog's default currency. A company on no plan sees only the bundles every plan may buy.
 
 Each row shows the bundle's name, the credits one purchase grants and when they expire, such as "500 AI credits · Never expire", and a button showing its price, such as "$10.00". A bundle sold by the credit reads "$0.02 per AI credit" and "Buy". With nothing on offer the card reads "No credit bundles for your plan" and points the customer to their account team.
 
@@ -47,7 +47,7 @@ Each row shows the bundle's name, the credits one purchase grants and when they 
 
 The button opens the checkout of the nearest `CheckoutLauncherProvider` on its credits step, with the bundle staged and every step but checkout hidden. The bundle is billed on its own invoice, and the company's plan, along with any trial it is on, stays as it is. Leave `defaults.selection.planId` unset on that `CheckoutLauncherProvider`: a plan there goes into the cart, and a trialing company's trial ends with the purchase. A catalog that sells bundles in a quantity lets the customer change the count in checkout.
 
-Pass `onBuy` to send the customer somewhere else, such as your own checkout. Without a provider or `onBuy`, the button only logs a warning in development.
+Pass `onBuy` to send the customer somewhere else, such as your own checkout. Without a provider or `onBuy`, the button only logs an error in development.
 
 A card that requires 3-D Secure cannot buy bundles yet.
 
