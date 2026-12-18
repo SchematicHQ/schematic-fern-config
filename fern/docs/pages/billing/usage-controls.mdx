@@ -1,11 +1,11 @@
 ---
 title: Usage controls
-description: Cap how many credits a company, or one user inside it, can spend in an hour, in a day, or in a single request.
+description: Cap how many credits a company, or one user inside it, can spend in an hour, a day, a week, a month, a billing period, or a single request.
 
 slug: billing/usage-controls
 ---
 
-A credit balance sets how much a company can spend in total, but not how fast or by whom. One runaway agent or one heavy user can drain a month of credits in an afternoon, and the rest of the team logs in to an empty balance. Usage controls let you set a ceiling on the rate: a company, or a single user at that company, can spend up to a set number of credits per hour, per day, or per request, and Schematic refuses spending past that ceiling until the period resets.
+A credit balance sets how much a company can spend in total, but not how fast or by whom. One runaway agent or one heavy user can drain a month of credits in an afternoon, and the rest of the team logs in to an empty balance. Usage controls let you set a ceiling on the rate: a company, or a single user at that company, can spend up to a set number of credits per hour, day, week, month, or billing period, or per request, and Schematic refuses spending past that ceiling until the period resets.
 
 Usage controls apply to [credit burndown](/billing/credit-burndown) features. They sit on top of the balance rather than replacing it, so a draw has to fit both the balance and every policy that applies to it.
 
@@ -16,12 +16,12 @@ Each policy has three settings.
 | Setting | Options |
 | --- | --- |
 | Applies to | **Whole company**, or **One user** at the company |
-| Limit Period | **Hourly**, **Daily**, or **Per draw** |
+| Limit Period | **Hourly**, **Daily**, **Weekly**, **Monthly**, **Billing period**, or **Per draw** |
 | Credit usage limit | The number of credits allowed in the period, or in one draw |
 
 When a company holds more than one credit type, you also pick the **Credit Type** the policy limits.
 
-Hourly limits reset on the hour and daily limits reset at midnight, both on the UTC clock. A per-draw limit has no period. It caps how many credits a single request may spend, and is covered in [Per-draw limits](#per-draw-limits).
+Periods run on the UTC clock. Hourly limits reset on the hour, daily limits at midnight, weekly limits on Monday at 00:00, and monthly limits on the 1st at 00:00, so a monthly limit follows the calendar month. A billing-period limit resets when the company's subscription renews, falls back to the calendar month for a company without a subscription, and applies to whole-company policies only. A per-draw limit has no period. It caps how many credits a single request may spend, and is covered in [Per-draw limits](#per-draw-limits).
 
 A whole-company policy counts every draw against the credit, shared across all of the company's users. A one-user policy counts only the draws attributed to that user, so it relies on your app sending `user` alongside `company` when it tracks usage and checks flags. See [Attributing draws to an actor](/billing/seat-and-agent-budgets#attributing-draws-to-an-actor).
 
@@ -53,11 +53,11 @@ Schematic applies policies wherever a draw is decided, which is during flag chec
 | [Check and reserve](/billing/credit-leases-and-reservations#checking-and-reserving-in-one-call) | The cost of the operation being reserved | Applied | Applied |
 | [Reservation](/billing/credit-leases-and-reservations#reservations) | The reservation amount | Applied | Not applied, because a reservation names no user |
 | [Lease](/billing/credit-leases-and-reservations#leases) acquire or extend | The amount requested | Applied | Applied when the request includes `user_id` |
-| Track event | Never refused. The usage counts toward hourly and daily limits | Counted | Counts that user's share |
+| Track event | Never refused. The usage counts toward every period's limit | Counted | Counts that user's share |
 
 When a policy refuses a flag check, the flag returns false and the check's reason names the policy, such as `A draw of 2.5 credits exceeds the user limit of 25 credits per hour`. Your app handles that the same way it handles a company that has run out of credits.
 
-When a policy refuses a reservation or a lease, the request fails with a `400`. For an hourly or daily limit, the message names how much remains and when the limit resets. For a per-draw limit, it names the limit the request went over:
+When a policy refuses a reservation or a lease, the request fails with a `400`. For a limit with a period, the message names how much remains and when the limit resets. For a per-draw limit, it names the limit the request went over:
 
 ```text
 This request would spend 120 credits, but only 40 remain under the user limit of 100 credits per day until 2026-10-14T00:00:00Z. Request a smaller amount, wait for the limit to reset, or change the spend policy.
@@ -140,6 +140,8 @@ function UsageLimits() {
 
 Company policies come first in the list. Each policy carries `kind` (`window` or `per_draw`), `scope` (`company` or `user`), `limit`, `consumed`, and, for windowed policies, `resetsAt` and `window`.
 
+`useSchematicCreditSpendPolicies` shows an end user the caps that apply to them. For a customer's admin who manages the company's caps and each member's from inside your product, use the [Usage Controls](/components/drop-in/usage-controls) drop-in component, or build your own on its `useCreditSpendPolicies` hook, which lists every policy in the company and creates, edits, and removes them.
+
 On the backend, [Check flags](/api-reference/features/check-flags) returns the same policies in `credit_spend_policies`, with `consumed` and `resets_at` for each windowed policy, so a server-rendered page can show the same numbers.
 
 ## Managing policies through the API
@@ -156,7 +158,7 @@ Policies can be created and managed with a secret API key, which lets you set li
 | `GET` | `/billing/credits/spend-policies/usage` | List policies with their spend in the current period |
 | `GET` | `/billing/credits/spend-policies/count` | Count policies |
 
-A policy names its credit type and exactly one of `company_id` or `user_id`. Set `window_amount` and `window_unit` for an hourly or daily limit, or `max_per_draw` for a per-draw limit. A policy holds one or the other, so a company that needs both gets two policies.
+A policy names its credit type and exactly one of `company_id` or `user_id`. Set `window_amount` and `window_unit` for a limit with a period, or `max_per_draw` for a per-draw limit. A policy holds one or the other, so a company that needs both gets two policies.
 
 ```bash
 curl -X POST https://api.schematichq.com/billing/credits/spend-policies \
@@ -177,7 +179,7 @@ curl -X POST https://api.schematichq.com/billing/credits/spend-policies \
 | `company_id` | The company the policy applies to. Set this or `user_id` |
 | `user_id` | The user the policy applies to. Set this or `company_id` |
 | `window_amount` | Credits allowed per period. Requires `window_unit` |
-| `window_unit` | `hour` or `day` |
+| `window_unit` | `hour`, `day`, `week`, `month`, or `billing_period`. `billing_period` is for `company_id` policies only |
 | `max_per_draw` | Credits allowed in a single draw. Set this or `window_amount` |
 | `label` | Optional, up to 255 characters |
 
