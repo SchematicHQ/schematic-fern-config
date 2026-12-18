@@ -104,6 +104,8 @@ Two kinds of upgrade start a new billing period on the day of the change instead
 
 On an upgrade from a subscription that charges nothing, Stripe invoices the new period on the day of the change, whatever the **On Upgrade** billing rule in [Plan change rules](/catalog/lifecycle#plan-change-rules) says. Checkout quotes that invoice as the amount due now and asks the customer for a payment method before it completes. A change that starts a trial charges nothing until the trial ends, and converting a trial follows [Upgrade from a trial](#upgrade-from-a-trial).
 
+When an upgrade charges on the day of the change, [Plan activation](/catalog/lifecycle#plan-activation) decides whether the company gets the new plan right away or only once the payment succeeds. Under **Activate when paid**, a declined card leaves the company on its current plan.
+
 #### Upgrade from a trial
 
 Converting a trial to a paid plan ends the trial and starts a new billing period on the day of the change, and Stripe raises the first paid invoice at once. A plan with a trial cannot include pay-as-you-go, overage, or tiered prices, so the trial leaves no usage to bill. Stripe bills the new plan's usage from the day of the change.

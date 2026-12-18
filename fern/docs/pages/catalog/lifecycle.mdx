@@ -99,7 +99,7 @@ Schematic validates every self-serve plan change against these rules. Switching 
 
 ![Plan change rules](../../assets/images/catalog/lifecycle-plan-change-rules.png)
 
-**On Upgrade**, the billing rule upgrades the company immediately and prorates the next period, and the company's limits increase right away. An upgrade from a subscription that charges nothing, such as one on a $0 plan, to one that charges something starts a new billing period instead, and Stripe charges the first period on the day of the change. See [Upgrade](/catalog/managing-company-plans#upgrade).
+**On Upgrade**, the billing rule decides when the company pays for an upgrade. **Upgrade immediately, prorate next period** adds the prorated difference to the next invoice, and **Upgrade immediately, invoice immediately** charges it on the day of the change. Under either rule, an upgrade from a subscription that charges nothing, such as one on a $0 plan, to one that charges something starts a new billing period, and Stripe charges the first period on the day of the change. See [Upgrade](/catalog/managing-company-plans#upgrade). [Plan activation](#plan-activation) decides whether an upgrade that charges on the day waits for its payment.
 
 **On Downgrade**, the billing rule either applies the downgrade immediately with a prorated credit, which is the default, or [schedules it for the end of the billing period](/catalog/managing-company-plans#scheduled-downgrades). Two more settings control whether a customer can downgrade at all:
 
@@ -107,3 +107,23 @@ Schematic validates every self-serve plan change against these rules. Switching 
 - **Prevent downgrades when over the limit** blocks a downgrade while the company's usage is above the destination plan's limits. It is on by default.
 
 See [Preventing Downgrades](/catalog/managing-company-plans#preventing-downgrades) for how these play out for a company.
+
+### Plan activation
+
+**Plan activation**, under **On Upgrade**, decides whether an upgrade that charges the customer on the day of the change waits for that payment:
+
+| Option | What happens |
+| --- | --- |
+| **Activate when paid** | The company gets the new plan once the charge succeeds. If the card is declined, nothing changes in Schematic or Stripe, and the company stays on its current plan. |
+| **Activate immediately** | The company gets the new plan at once. If the charge fails, the company keeps the new plan, the subscription goes past due, and Stripe retries the charge. |
+
+The billing rule decides which upgrades charge on the day of the change. Under **Upgrade immediately, invoice immediately**, every upgrade does. Under **Upgrade immediately, prorate next period**, only an upgrade that starts a new billing period does, such as one from a subscription that charges nothing. The setting leaves renewals, usage invoices, and a trial converting to its paid plan alone, and Stripe retries their charges as before.
+
+A new environment starts on **Activate when paid**. An environment set up before the setting existed is on **Activate immediately**, so check which one yours uses.
+
+Under **Activate when paid**, each place an upgrade comes from handles the payment differently:
+
+- In [checkout](/components/build-your-own/checkout-api), a customer whose card needs 3-D Secure authenticates in checkout, and the company gets the new plan once the payment succeeds. A customer whose card is declined can try another one.
+- In **Manage Plan** and the [Manage Plan API](/developer_resources/manage-plan-api#error-cases), nobody is there to authenticate the card, so an upgrade whose charge is declined or needs 3-D Secure fails and changes nothing. A [custom plan](/catalog/custom-plans#invoice-based-activation) is not covered, because you set its activation when you publish it, and a new invoiced subscription uses the [Plan activation select in Manage Plan](/catalog/managing-company-plans#deciding-when-the-company-gets-the-plan).
+
+A checkout that buys a credit bundle, adds or removes a one-time add-on, or starts or ends a trial applies at once under either option, and so does an upgrade of a subscription billed by invoice. When the charge on one of these fails, checkout reports it as [an upgrade that applied unpaid](/components/build-your-own/checkout-api#when-a-charge-fails).

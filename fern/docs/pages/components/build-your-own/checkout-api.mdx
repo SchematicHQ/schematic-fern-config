@@ -34,6 +34,14 @@ A `PUT` answers with the `X-Checkout-Session-ID` header, the session the price b
 
 The finalize prices the cart once more, then claims the version before the billing provider is called, so of two concurrent finalizes only one charges; the other gets a 409 and never reaches the provider. The claim stays after a failed charge, because the server cannot tell a refusal that never reached the provider from a failure after it did, so read the checkout before trying again. The answer is the subscription the charge made, with `confirm_payment_intent_client_secret` when the payment still needs the customer, as with 3-D Secure.
 
+## When a charge fails
+
+What a failed upgrade charge does depends on the [Plan activation](/catalog/lifecycle#plan-activation) setting in Lifecycle.
+
+When the upgrade waits for its payment, a declined card answers the finalize with 402 and the `payment_declined` problem. Its `message` is Stripe's decline reason followed by `Your plan has not changed. Try another payment method.`, written for the cardholder, so show it as it is. Nothing has changed in Stripe or Schematic and the checkout stays open: update the cart with another `payment_method_id` and finalize again. A card that needs 3-D Secure answers with `confirm_payment_intent_client_secret` and `held_until`, the time Stripe drops the held upgrade if the customer never authenticates. Confirm the payment with Stripe, and the company gets the new plan once it succeeds.
+
+When the upgrade applies before it is paid, under **Activate immediately** or for a cart the setting does not hold, such as one that buys a credit bundle, the finalize answers 200 with `status` `past_due` and `payment_failure`, which carries Stripe's `message` and the open invoice's `invoice_url`. The company has the new plan, and Stripe retries the charge, so send the customer to `invoice_url` to pay. `payment_failure` is absent when the charge succeeded or nothing was charged.
+
 ## Problems
 
 Every price answers with `problems`: a list with a `code`, whether it is `blocking`, a `message` safe to show and the ids of what it concerns (`plan_id`, `price_id`, `bundle_id`, `feature_id`, `field_id`, `payment_method_id`). A cart the rules reject at a write is saved with its price cleared and one problem saying why, and the version still advances. A finalize with a blocking problem is refused with 400 and the fresh list beside `error`; a checkout priced before a sibling completed is refused with 409 and `checkout_superseded`. The codes are `CheckoutProblemCode` in the reference: `payment_method_required`, `selection_invalid`, `usage_over_limit`, `downgrade_not_permitted`, `plan_unavailable`, `currency_mismatch`, `opt_in_required`, `custom_field_required` and the rest.
