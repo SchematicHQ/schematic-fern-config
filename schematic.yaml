@@ -8969,6 +8969,25 @@ components:
         - plan_versions
         - users
       title: ConditionView
+    ConfigurationExportMetadata:
+      type: object
+      description: >-
+        Exports the environment's plans and add-ons with their entitlements,
+        features, flags, credit types and credit bundles as one CSV. A Record
+        Type column names each row's kind, and only the columns that apply to it
+        are filled. Each plan exports its published version, or its draft if it
+        was never published, followed by that version's entitlements.
+        Company-scoped custom plans are left out. Prices are in the currency's
+        minor unit.
+      properties:
+        export_type:
+          type: string
+          description: 'Discriminator: always "configuration" for this variant'
+          enum:
+            - configuration
+      required:
+        - export_type
+      title: ConfigurationExportMetadata
     ContractBillingDetailsRequestBody:
       type: object
       properties:
@@ -13556,6 +13575,7 @@ components:
         mapping:
           audit-log: '#/components/schemas/AuditLogExportMetadata'
           company-feature-usage: '#/components/schemas/CompanyFeatureUsageExportMetadata'
+          configuration: '#/components/schemas/ConfigurationExportMetadata'
           credit-balance: '#/components/schemas/CreditBalanceExportMetadata'
           credit-ledger: '#/components/schemas/CreditLedgerExportMetadata'
           event: '#/components/schemas/EventExportMetadata'
@@ -13563,6 +13583,7 @@ components:
       oneOf:
         - $ref: '#/components/schemas/CompanyFeatureUsageExportMetadata'
         - $ref: '#/components/schemas/AuditLogExportMetadata'
+        - $ref: '#/components/schemas/ConfigurationExportMetadata'
         - $ref: '#/components/schemas/CreditBalanceExportMetadata'
         - $ref: '#/components/schemas/CreditLedgerExportMetadata'
         - $ref: '#/components/schemas/EventExportMetadata'
@@ -13617,6 +13638,7 @@ components:
       enum:
         - audit-log
         - company-feature-usage
+        - configuration
         - credit-balance
         - credit-ledger
         - event
