@@ -33,7 +33,8 @@ curl -X POST https://api.schematichq.com/data-exports \
   -H "Content-Type: application/json" \
   -d '{
     "export_type": "credit-balance",
-    "output_file_type": "csv"
+    "output_file_type": "csv",
+    "notification_email_recipient_email_addresses": ["finance@example.com"]
   }'
 
 curl https://api.schematichq.com/data-exports/$DATA_EXPORT_ID \
@@ -45,7 +46,9 @@ curl -OJ https://api.schematichq.com/data-exports/$DATA_EXPORT_ID/artifact \
 
 Schematic deletes the file three days after the export completes, so download it within that window. [List data exports](/api-reference/data-exports/list-data-exports) returns earlier exports, filtered by `export_type` and `status`.
 
-When you send `metadata`, its `export_type` must match the request's `export_type`. Every type accepts `notification_email_recipient_email_addresses`, a list of up to 100 account member emails that receive a message when the export completes. An ID filter sent as an empty string fails the create request with a `400`, so omit a filter you do not want to apply.
+To email account members when the export completes, set `notification_email_recipient_email_addresses` at the top level of the request, beside `export_type`, to a list of up to 100 of their emails. Every export type accepts it, and an address that does not belong to an account member fails the create request with a `400`. Without it, Schematic sends no email and you retrieve the file through the API.
+
+When you send `metadata`, its `export_type` must match the request's `export_type`. An ID filter sent as an empty string fails the create request with a `400`, so omit a filter you do not want to apply.
 
 ## Webhooks for finished exports
 
@@ -86,7 +89,6 @@ A `credit-balance` export writes one row for each company and credit type where 
 | `export_type` | Required whenever `metadata` is present, and must be `credit-balance` |
 | `company_id` | Includes only this company |
 | `billing_credit_id` | Includes only this credit type |
-| `notification_email_recipient_email_addresses` | Up to 100 account member emails that receive a message when the export completes |
 
 The CSV has these columns:
 
@@ -115,7 +117,6 @@ A `user` export writes one row per user, oldest first. With no `metadata`, it co
 | `q` | Includes only users whose name, keys, or string traits match this search |
 | `entity_key_definition_ids` | Adds a column for each of these user key definitions, up to 100 |
 | `entity_trait_definition_ids` | Adds a column for each of these user trait definitions, up to 100 |
-| `notification_email_recipient_email_addresses` | Up to 100 account member emails that receive a message when the export completes |
 
 A key or trait definition ID that matches no user key or trait fails the create request with a `400`. If someone deletes a definition after the export is created, the export leaves its column out.
 
@@ -132,4 +133,4 @@ The CSV has these columns:
 
 ## Permissions
 
-In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. See [Roles & permissions](/production_readiness/roles-and-permissions).
+In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. A `credit-ledger` export also needs **Plan & Billing**, the permission that guards the credit ledger, and a member without it gets a `403`. A request authenticated with a secret key needs neither permission. See [Roles & permissions](/production_readiness/roles-and-permissions).
