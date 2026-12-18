@@ -374,6 +374,10 @@ The **Model Prices** tab lists the same models in its **Unpriced Models** sectio
 
 In the app, the inference event and the credit ledger entry it burned each show the call's **Cost**, with whether it came from the cost you sent or the model's list price. An event with no cost reads **Unpriced**, never \$0.00.
 
+The credit ledger on the company's **Credits** tab and on the full ledger page has a **Cost** column beside **Amount** whenever the page holds an inference burn. A row that one inference event drew shows what that call cost, or **Unpriced**, and every other row shows a dash. Through the API, [List credit ledger entries](/api-reference/billing-credits/list-credit-event-ledger) and [Get credit ledger entry](/api-reference/billing-credits/get-credit-event-ledger-entry) return the same figure as `cost`, a decimal amount in the currency's major unit, such as dollars for `usd`, with its currency in `cost_currency`. Both are null on every other row and on an unpriced burn.
+
+A draw that spans several grants writes one ledger row per grant, and each of those rows carries the call's whole cost. To total cost from the ledger, count each source event once, or read [Get company inference cost](/api-reference/companies/get-company-inference-cost) instead.
+
 ## See usage and cost on the company profile
 
 ### Chart a feature's daily requests
@@ -395,6 +399,24 @@ A company that has sent inference events in the last year has a **Cost** section
 Under the figures, **Cost per day** charts cost for each day of the period, with today marked, one chart per currency. When the period's burns have a value in that currency, the chart adds a **Credit value burned** line, and the band between the two lines is the margin. Hover a day to see its cost, credit value, margin and model calls.
 
 When the shown period has no calls, the section says so. When it has calls but none matched a price, it reads **No priced calls**, and adding a [rate sheet price](#price-models-at-your-own-rates) or sending `cost` on the events fills it in.
+
+### Break cost down by user
+
+The company's **Users** tab breaks its usage down by user over the last 7, 30 or 90 days. When the company has priced model calls in that window, the metric picker offers **Cost**, with one option per currency, such as **Cost (USD)**, when the calls were priced in more than one. The tab then shows the window's **Total cost**, and the table lists each user's **Cost** and **Share** of it, heaviest first.
+
+A call reaches a user only when its inference event names one in `user`. Calls without a user count toward the total and each user's share, but belong to no row. Unpriced calls are left out, so a user whose calls are all unpriced has no cost.
+
+To read the same breakdown through the API, call [List company user usage](/api-reference/entitlements/list-company-user-usage) with `metric=cost`:
+
+```bash title="cURL"
+curl -G https://api.schematichq.com/user-usage-by-company/users \
+  -H "X-Schematic-Api-Key: $SCHEMATIC_SECRET_KEY" \
+  --data-urlencode "company_id=comp_xxxxxxxx" \
+  --data-urlencode "metric=cost" \
+  --data-urlencode "currency=usd"
+```
+
+Without `start_time` and `end_time`, the window is the 30 days up to now. Leave out `currency` to read the currency most of the company's priced calls are in, and [Get company user usage metrics](/api-reference/entitlements/get-company-user-usage-metrics) lists every currency the window's calls were priced in under `cost_currencies`. The response gives each user's `value` and `share` in `rows`, the company's `total`, and the calls sent without a user in `unattributed`.
 
 ## Check that it works
 
