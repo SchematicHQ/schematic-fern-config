@@ -21399,6 +21399,14 @@ components:
       required:
         - error_codes
       title: RetryMigrationRequestBody
+    RetryZuoraCalloutSetupRequestBody:
+      type: object
+      properties:
+        event:
+          type: string
+          nullable: true
+          maxLength: 255
+      title: RetryZuoraCalloutSetupRequestBody
     Rule:
       type: object
       properties:
@@ -26598,14 +26606,23 @@ components:
         created_at:
           type: string
           format: date-time
+          nullable: true
+        event:
+          type: string
         name:
           type: string
+        recorded:
+          type: boolean
+        retired:
+          type: boolean
         zuora_id:
           type: string
+          nullable: true
       required:
-        - created_at
+        - event
         - name
-        - zuora_id
+        - recorded
+        - retired
       title: ZuoraNotification
     ZuoraNotifications:
       type: object
@@ -42290,12 +42307,59 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /integrations/zuora/callouts/{event}:
+    delete:
+      operationId: deleteZuoraCallout
+      summary: Delete zuora callout
+      tags:
+        - integrationsapi
+      parameters:
+        - name: event
+          in: path
+          description: event
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DeleteResponse'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: DeleteZuoraCalloutParams
+                required:
+                  - data
+                  - params
+                title: DeleteZuoraCalloutResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /integrations/zuora/callouts/setup:
     post:
       operationId: retryZuoraCalloutSetup
       summary: Retry zuora callout setup
       tags:
         - integrationsapi
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryZuoraCalloutSetupRequestBody'
+        required: true
       responses:
         '201':
           description: Created
