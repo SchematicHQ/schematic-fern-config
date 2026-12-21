@@ -36,12 +36,12 @@ Click **Connect to Zuora**. Schematic then:
 
 1. Imports your product catalog. Products and rate plans appear as billing products you can map to plans and credit bundles.
 2. Creates three signed callouts in your tenant, scoped to this environment: **Schematic - Payment Changed**, **Schematic - Order Processed** and **Schematic - Refund Changed**. They appear under **Settings > Notifications**.
-3. In a production environment, imports all accounts and subscriptions. In development and staging it imports the catalog only, and you choose how much account history to bring in: click **Import Accounts** on the integration page and pick a timeframe, such as the last 60 days. Schematic imports the accounts updated in that timeframe and their subscriptions.
+3. In a production environment, imports all accounts and subscriptions. In development and staging it imports the catalog only. To bring in accounts there, click **Import Accounts** on the integration page and pick an **Updated Since** date, which defaults to 60 days ago. Schematic imports the accounts and subscriptions updated since that date, and callouts bring in older accounts as they change.
 
 The integration page shows each callout and when Schematic last received one. If a connected tenant stops sending callouts during business hours, the Schematic team gets an alert and follows up with you.
 
 ## After connecting
 
 - Map rate plans to plans in the plan editor, and map rate plans to credit bundles under **Integrations > Zuora**. Schematic grants a bundle's credits when Zuora records payment for an invoice item on a mapped rate plan.
-- To rotate credentials, create a new OAuth client on the API user in Zuora and enter its client ID and secret on the integration page. Schematic checks them against your tenant before saving them, and callouts and mappings stay in place. Delete the old client in Zuora afterward.
+- To rotate credentials, create a new OAuth client on the API user in Zuora, then click **Rotate Credentials** on the integration page and enter its client ID and secret. Schematic checks them against your tenant before saving them, and callouts and mappings stay in place. Delete the old client in Zuora afterward.
 - Disconnecting deletes the callouts in your tenant and the credentials and mappings in Schematic. The OAuth client stays in Zuora until you delete it.
