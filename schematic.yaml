@@ -3385,11 +3385,15 @@ components:
           allOf:
             - $ref: '#/components/schemas/BillingProviderType'
           nullable: true
+        invoice_email_mode:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceEmailMode'
+          description: >-
+            Who Schematic emails each invoice it finalizes to: the billing email
+            on the invoice, or no one.
         invoice_reply_to_email:
           type: string
-          description: >-
-            Where a payer's reply to an invoice email goes. Null until set, and
-            Schematic sends no invoice email while it is null.
+          description: Where a payer's reply to an invoice email goes. Null until set.
           nullable: true
         payment_instructions:
           type: string
@@ -3402,6 +3406,7 @@ components:
           description: Whether Schematic can bill new plans in this environment.
       required:
         - default_collector
+        - invoice_email_mode
         - schematic_billing_enabled
       title: BillingSettingsResponseData
     BillingStatementLineResponseData:
@@ -16789,6 +16794,11 @@ components:
         - draft
         - finalized
         - void
+    InvoiceEmailMode:
+      type: string
+      enum:
+        - customer
+        - none
     InvoiceLineKind:
       type: string
       enum:
@@ -23872,11 +23882,20 @@ components:
             Schematic needs Schematic Billing on. Send null to use the connected
             provider.
           nullable: true
+        invoice_email_mode:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceEmailMode'
+          description: >-
+            Who Schematic emails each invoice it finalizes to. customer sends it
+            to the billing email on the invoice and needs
+            invoice_reply_to_email. none sends no invoice email. Left out, it
+            stays as it is.
+          nullable: true
         invoice_reply_to_email:
           type: string
           description: >-
-            Where a payer's reply to an invoice email goes. Schematic sends no
-            invoice email until it is set. Send null to clear it.
+            Where a payer's reply to an invoice email goes. Send null to clear
+            it, which needs invoice_email_mode to be none.
           nullable: true
           maxLength: 255
         payment_instructions:
