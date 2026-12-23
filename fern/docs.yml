@@ -683,7 +683,6 @@ navigation:
               - POST /billing/credits/plan-grants
               - PUT /billing/credits/plan-grants/{plan_grant_id}
               - DELETE /billing/credits/plan-grants/{plan_grant_id}
-              - GET /billing/credits/ledger
               - GET /v2/billing/credits/ledger
               - GET /v2/billing/credits/ledger/{ledger_entry_id}
               - GET /billing/credits/balance-timeseries
@@ -862,11 +861,9 @@ analytics:
 
 css: ./styles.css
 
-# `error` would fail every PR until the links to unpublished endpoints resolve;
-# `fern check --warnings` prints them.
 check:
   rules:
-    broken-links: warn
+    broken-links: error
 
 redirects:
   - source: "/catalog/configuration"

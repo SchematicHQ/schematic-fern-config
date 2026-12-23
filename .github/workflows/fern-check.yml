@@ -4,6 +4,9 @@ on:
   pull_request:
     branches:
       - main
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -19,12 +22,10 @@ jobs:
       - name: Check API definition is valid
         run: fern check
 
-      # `broken-links: warn` in docs.yml, so a dead link lands here and in
-      # `fern check --warnings` without failing the job.
       - name: Report broken links
         if: always()
         run: |
-          fern check --warnings 2>&1 | grep -A 1 "broken link to" > links.txt || true
+          fern check 2>&1 | grep -A 1 "broken link to" > links.txt || true
           {
             echo "### Broken links"
             if [ -s links.txt ]; then echo '```'; cat links.txt; echo '```'; else echo "none"; fi
@@ -41,6 +42,7 @@ jobs:
 
   # Report-only: drop `continue-on-error` to make it required.
   check-samples:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
@@ -82,6 +84,7 @@ jobs:
 
   # Report-only: drop `continue-on-error` to make it required.
   check-server-samples:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
@@ -140,6 +143,7 @@ jobs:
   # Report-only: drop `continue-on-error` to make it required. Only the pages
   # this PR changes are linted, so older pages do not block it.
   prose-lint:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
