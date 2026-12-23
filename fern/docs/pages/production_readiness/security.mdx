@@ -1,6 +1,6 @@
 ---
 title: Security
-description: Review what customer and user data Schematic stores, how card data stays with your payment processor, and Schematic's SOC 2 and GDPR posture, encryption, key scoping, SSO, and incident response.
+description: Review what customer and user data Schematic stores, how card data stays with your payment provider, and Schematic's SOC 2 and GDPR posture, encryption, key scoping, SSO, and incident response.
 
 slug: production_readiness/security
 ---
@@ -76,9 +76,9 @@ The third parties that process Customer Data on our behalf are listed at [Subpro
 
 ### Payment security (PCI compliance)
 
-Card numbers and CVCs never reach Schematic's servers. Your payment processor collects and stores the card and carries the PCI DSS obligations for it. Stripe is certified as a PCI Level 1 Service Provider. If you bill through another system, such as Zuora, cards stay in that system.
+Card numbers and CVCs never reach Schematic's servers. Your payment provider collects and stores the card and carries the PCI DSS obligations for it.
 
-Every Schematic component that collects a payment method, including [Payment Methods](/components/drop-in/payment-methods) and checkout, renders a Stripe Element, so card details go from the browser straight to Stripe. Schematic stores the card brand, last four digits, and expiry date it reads from Stripe, so the components and the Schematic app can show the payment method on file.
+Every Schematic component that collects a payment method, including [Payment Methods](/components/drop-in/payment-methods) and checkout, renders your payment provider's own card form, so card details go from the browser straight to your payment provider. Schematic stores the card brand, last four digits, and expiry date it reads from your payment provider, so the components and the Schematic app can show the payment method on file.
 
 ### Encryption
 
