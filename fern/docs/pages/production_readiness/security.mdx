@@ -1,6 +1,6 @@
 ---
 title: Security
-description: Review Schematic's SOC 2 and GDPR posture, encryption, key scoping, application security testing, SSO, and incident response.
+description: Review what customer and user data Schematic stores, how card data stays with your payment provider, and Schematic's SOC 2 and GDPR posture, encryption, key scoping, SSO, and incident response.
 
 slug: production_readiness/security
 ---
@@ -16,6 +16,15 @@ Report a vulnerability, send a security questionnaire, or raise a suspected inci
 
 For privacy and data protection, including data subject requests, write to `privacy@schematichq.com`.
 
+### Legal and compliance documents
+
+| Document | What it covers |
+| --- | --- |
+| [Trust Center](https://trust.schematichq.com) | SOC 2 reports, policies, and current compliance status |
+| [Data Processing Addendum](https://schematichq.com/dpa) | How Schematic processes Customer Data on your behalf, including security measures, incident notification, and data subject requests |
+| [Privacy Policy](https://schematichq.com/privacy) | Personal data about website visitors, prospects, and the people who sign in to Schematic. Customer Data falls under the DPA instead. |
+| [Subprocessors](https://schematichq.com/subprocessors) | The third parties that process Customer Data on Schematic's behalf |
+
 ### SOC 2
 
 Schematic is SOC 2 Type 1 and Type 2 compliant; we use Vanta to manage our compliance, and work with a reputable auditor for our SOC 2 audits.
@@ -28,9 +37,23 @@ For the full compliance overview, see our [Trust Center](https://trust.schematic
 
 ### Customer data
 
-Customer Data is the information you submit to Schematic for processing on your behalf. It includes the identity keys your systems use to refer to a company or user, optional profile traits (name, email, role, or any custom field you send), usage events recorded through the `track` API, and the subscription state Schematic mirrors from your billing provider.
+Customer Data is the information you submit to Schematic for processing on your behalf. It includes the identity keys your systems use to refer to a company or user, optional profile traits (name, email, role, or any custom field you send), usage events recorded through the `track` API, the subscription state Schematic mirrors from your billing provider, and the billing details a customer enters at checkout.
+
+Schematic stores Customer Data on AWS and in ClickHouse, in the United States, encrypted as described under [Encryption](#encryption). It is deleted within 30 days of your agreement ending, unless the law requires Schematic to keep it.
 
 For the list of third parties that process Customer Data on our behalf, see [Subprocessors](https://schematichq.com/subprocessors).
+
+### User data you send
+
+The company key is the only identifier Schematic requires. You decide what Schematic receives about the people who use your product, so you can keep personal data out of Schematic entirely at the cost of the per-user features.
+
+| What you send | What Schematic holds about users | What you get |
+| --- | --- | --- |
+| Company keys only | Nothing | Plans, entitlements, flags, and usage at the company level. Per-user usage controls and per-user usage reporting need user keys. |
+| Opaque user keys, such as an internal ID or a hash | A key that only your systems can map to a person | Per-user [usage controls](/billing/usage-controls), usage attributed to each user, and flag rules on any non-identifying traits you send, such as role |
+| User keys with a name, email, or other identifying traits | The traits you send | Users listed by name in the Schematic app and in the per-user breakdowns on [Metered Features](/components/drop-in/metered-features) and [Credit Usage](/components/drop-in/credit-usage) |
+
+Your `identify` and upsert calls decide which of these Schematic receives. See [Identify users and companies](/quickstart/identifying-users).
 
 ### GDPR
 
@@ -53,7 +76,9 @@ The third parties that process Customer Data on our behalf are listed at [Subpro
 
 ### Payment security (PCI compliance)
 
-Schematic does not store, process, or transmit payment card data. Schematic leverages Stripe for all payment processing, and Stripe is certified as a PCI Level 1 Service Provider, ensuring industry-standard protection for all payment data.
+Card numbers and CVCs never reach Schematic's servers. Your payment provider collects and stores the card and carries the PCI DSS obligations for it.
+
+Every Schematic component that collects a payment method, including [Payment Methods](/components/drop-in/payment-methods) and checkout, renders your payment provider's own card form, so card details go from the browser straight to your payment provider. Schematic stores the card brand, last four digits, and expiry date it reads from your payment provider, so the components and the Schematic app can show the payment method on file.
 
 ### Encryption
 
