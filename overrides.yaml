@@ -37,6 +37,10 @@ paths:
       summary: Delete credit
       x-fern-audiences:
         - public
+  /billing/credits/balance-timeseries:
+    get:
+      x-fern-audiences:
+        - public
   /billing/credits/bundles:
     get:
       summary: List credit bundles
@@ -57,6 +61,11 @@ paths:
         - public
     delete:
       summary: Delete credit bundle
+      x-fern-audiences:
+        - public
+  /billing/credits/deductions:
+    post:
+      summary: Deduct company credits
       x-fern-audiences:
         - public
   /billing/credits/grants/company:
@@ -109,8 +118,20 @@ paths:
       x-fern-audiences:
         - public
   /billing/credits/plan-grants/{plan_grant_id}:
+    put:
+      summary: Update plan credit grant
+      x-fern-audiences:
+        - public
     delete:
       summary: Delete plan credit grant
+      x-fern-audiences:
+        - public
+  /billing/credits/reservations:
+    post:
+      x-fern-audiences:
+        - public
+  /billing/credits/reservations/{reservation_id}/release:
+    put:
       x-fern-audiences:
         - public
   /companies:
@@ -122,6 +143,14 @@ paths:
         - public
   /companies/{company_id}:
     delete:
+      x-fern-audiences:
+        - public
+  /companies/{company_id}/inference-cost:
+    get:
+      x-fern-audiences:
+        - public
+  /companies/{company_id}/inference-usage:
+    get:
       x-fern-audiences:
         - public
   /companies/delete:
@@ -251,8 +280,34 @@ paths:
     post:
       x-fern-audiences:
         - public
+  /flags/{key}/check-and-reserve:
+    post:
+      x-fern-audiences:
+        - public
   /flags/check:
     post:
+      x-fern-audiences:
+        - public
+  /inference-cost:
+    get:
+      x-fern-audiences:
+        - public
+  /inference-cost-rates:
+    get:
+      x-fern-audiences:
+        - public
+  /inference-rate-sheet:
+    get:
+      x-fern-audiences:
+        - public
+    post:
+      x-fern-audiences:
+        - public
+  /inference-rate-sheet/{inference_rate_sheet_id}:
+    put:
+      x-fern-audiences:
+        - public
+    delete:
       x-fern-audiences:
         - public
   /plan-entitlements:
@@ -293,6 +348,14 @@ paths:
     post:
       x-fern-audiences:
         - public
+  /user-usage-by-company/metrics:
+    get:
+      x-fern-audiences:
+        - public
+  /user-usage-by-company/users:
+    get:
+      x-fern-audiences:
+        - public
   /users:
     get:
       x-fern-audiences:
@@ -310,5 +373,15 @@ paths:
         - public
   /users/lookup:
     get:
+      x-fern-audiences:
+        - public
+  /v2/billing/credits/ledger:
+    get:
+      summary: List credit ledger entries
+      x-fern-audiences:
+        - public
+  /v2/billing/credits/ledger/{ledger_entry_id}:
+    get:
+      summary: Get credit ledger entry
       x-fern-audiences:
         - public

@@ -12,14 +12,18 @@ Resources in Schematic are predominately environment-scoped, but some are availa
 
 ## Account-scoped resources
 
-Account scoped resources are the same across all environments. For example, a plan is scoped to your entire Account, so whenever you make a plan, it is accessible and consistent across all environments. This makes it easy to prepare plans in development and then roll them out production without additional release work.
+Account-scoped resources are the same in every environment.
 
 | Resource type | Definition / Notes |
 | --- | --- |
 | Environment | An environment (e.g. development, staging, production) |
-| Plan | A plan is a collection of features that can be assigned to a company |
+| Plan | A plan is a collection of features that can be assigned to a company. Its [versions](#plan-versions) are per environment. |
 | Feature | A feature is a product or service that can be enabled or disabled for a company |
 | Feature flag | A feature flag is a way to enable or disable a feature for a company |
+
+## Plan versions
+
+A plan and its ID are shared by every environment, and creating a plan or add-on adds a draft version of it in each one. From then on, each environment keeps its own [versions](/catalog/plans#plan-versions) of the plan. An edit to a plan's name, prices, entitlements, or trial settings saves to the version in the environment you have open. To ship a change you tested in development, make the same edit in production and publish it there.
 
 ## Special case
 

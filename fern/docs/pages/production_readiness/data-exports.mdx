@@ -1,6 +1,6 @@
 ---
 title: Data exports
-description: Export users, credit balances, the credit ledger, events, and the audit log to CSV through the API, and receive a webhook when each export completes or fails.
+description: Export your catalog configuration, users, credit balances, the credit ledger, events, and the audit log to CSV through the API, and receive a webhook when each export completes or fails.
 slug: production_readiness/data-exports
 ---
 
@@ -14,6 +14,7 @@ Set `export_type` to one of the values below. The `metadata` object for each typ
 |---|---|
 | `audit-log` | Audit log entries, described in [Exporting the audit log](/production_readiness/observability#exporting-the-audit-log) |
 | `company-feature-usage` | Companies with their plan and feature usage, the same export the **Export** button on the **Companies** list creates |
+| `configuration` | Plans, add-ons, and their entitlements, plus features, flags, credit types, and credit bundles, described in [Configuration export](#configuration-export) |
 | `credit-balance` | Each company's balance of each credit type, described in [Credit balance export](#credit-balance-export) |
 | `credit-ledger` | Credit ledger entries, described in [Exporting the ledger](/billing/revenue-recognition#exporting-the-ledger) |
 | `event` | Track, identify, and inference events, plus flag check events when you request them |
@@ -45,7 +46,9 @@ curl -OJ https://api.schematichq.com/data-exports/$DATA_EXPORT_ID/artifact \
 
 Schematic deletes the file three days after the export completes, so download it within that window. [List data exports](/api-reference/data-exports/list-data-exports) returns earlier exports, filtered by `export_type` and `status`.
 
-When you send `metadata`, its `export_type` must match the request's `export_type`. Every type accepts `notification_email_recipient_email_addresses`, a list of up to 100 account member emails that receive a message when the export completes. An ID filter sent as an empty string fails the create request with a `400`, so omit a filter you do not want to apply.
+Every export type can email account members when it completes: list their emails in `notification_email_recipient_email_addresses`, beside `export_type`.
+
+When you send `metadata`, its `export_type` must match the request's `export_type`. An ID filter sent as an empty string fails the create request with a `400`, so omit a filter you do not want to apply.
 
 ## Webhooks for finished exports
 
@@ -77,6 +80,25 @@ The body is the data export as [Get data export](/api-reference/data-exports/get
 }
 ```
 
+## Configuration export
+
+A `configuration` export writes the environment's catalog to one CSV, so you can keep a copy of it outside Schematic or rebuild it in another system without reading each plan, feature, and credit from the API. It takes no filters and always covers the whole environment, so send no `metadata`, or only `{ "export_type": "configuration" }`.
+
+The file lists credit types first, then credit bundles, features, flags, and finally plans and add-ons, each followed by its entitlements. Each plan or add-on exports its published version, or its draft if it has never been published, so changes saved to the draft of a published plan appear only after you publish them. Custom plans created for a single company are left out.
+
+Every row fills the **Record Type** column, plus only the columns that apply to that kind of record:
+
+| Record Type | Columns it fills |
+|---|---|
+| `credit-type` | ID, Name, Description, Singular Name, Plural Name, Burn Strategy, Expiry Unit, Expiry Unit Count, Rollover Policy, Price Per Unit, Billing Product ID, Price ID, Price, Currency |
+| `credit-bundle` | ID, Name, Status, Credit ID, Bundle Type, Quantity, Expiry Type, Expiry Unit, Expiry Unit Count, Price ID, Price, Currency |
+| `feature` | ID, Name, Description, Feature Type, Event Subtype, Trait ID, Trait Name, Singular Name, Plural Name |
+| `flag` | ID, Key, Name, Description, Flag Type, Default Value, Feature ID |
+| `plan` | ID, Name, Description, Plan Type (`plan` or `add_on`), Plan Version ID, Plan Version, Status, Billing Product ID, Charge Type, Trial Days, Currency, and the ID and amount of each monthly, quarterly, yearly, and one-time price |
+| `plan-entitlement` | ID, Plan ID, Plan Version ID, Feature ID, Value Type, Value Bool, Value Numeric, Value Trait ID, Value Credit ID, Consumption Rate, Metric Period, Metric Period Month Reset, Soft Limit, Price Behavior, Billing Threshold, Billing Product ID, Currency, and the ID and amount of each monthly, quarterly, and yearly price |
+
+IDs are the same public IDs the API returns, so rows join on them. An entitlement's Plan ID and Plan Version ID match its plan's row, a Feature ID matches a `feature` row, and a Credit ID or Value Credit ID matches a `credit-type` row. Prices are in the currency's minor unit, so `2500` with a Currency of `usd` is $25.00, and a price smaller than one minor unit appears as a decimal.
+
 ## Credit balance export
 
 A `credit-balance` export writes one row for each company and credit type where the company holds a live grant of that credit, meaning a grant that has not expired or been zeroed out. With no `metadata`, it covers every company in the environment.
@@ -86,7 +108,6 @@ A `credit-balance` export writes one row for each company and credit type where 
 | `export_type` | Required whenever `metadata` is present, and must be `credit-balance` |
 | `company_id` | Includes only this company |
 | `billing_credit_id` | Includes only this credit type |
-| `notification_email_recipient_email_addresses` | Up to 100 account member emails that receive a message when the export completes |
 
 The CSV has these columns:
 
@@ -115,7 +136,6 @@ A `user` export writes one row per user, oldest first. With no `metadata`, it co
 | `q` | Includes only users whose name, keys, or string traits match this search |
 | `entity_key_definition_ids` | Adds a column for each of these user key definitions, up to 100 |
 | `entity_trait_definition_ids` | Adds a column for each of these user trait definitions, up to 100 |
-| `notification_email_recipient_email_addresses` | Up to 100 account member emails that receive a message when the export completes |
 
 A key or trait definition ID that matches no user key or trait fails the create request with a `400`. If someone deletes a definition after the export is created, the export leaves its column out.
 
@@ -132,4 +152,4 @@ The CSV has these columns:
 
 ## Permissions
 
-In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. See [Roles & permissions](/production_readiness/roles-and-permissions).
+In the dashboard, a member needs the **Data Exports** permission for an environment to create exports in it, and admins can always create them. A `credit-ledger` export also needs **Plan & Billing**. See [Roles & permissions](/production_readiness/roles-and-permissions).

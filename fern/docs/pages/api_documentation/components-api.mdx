@@ -7,7 +7,7 @@ The Components API is what `@schematichq/schematic-react` and the drop-in compon
 
 ## Authentication
 
-Every request carries a temporary access token in the `X-Schematic-Api-Key` header. Your server mints the token with `POST /temporary-access-tokens` on the secret-key API for a company, optionally for one of its users, and hands it to the page. The token fixes the company: a `company_id` in a request is ignored, and a checkout another company or another session opened reads as not found.
+Every request carries a temporary access token in the `X-Schematic-Api-Key` header. Your server mints the token with `POST /temporary-access-tokens` on the secret-key API for a company, optionally for one of its users, and hands it to the page. The token fixes the company: a `company_id` in a request is ignored, and a checkout another company or another session opened reads as not found. A token minted with a [catalog scope](/components/build-your-own/session#limiting-the-token-to-one-catalog) also fixes the catalog: the catalog view returns that catalog, and checkout refuses anything outside it.
 
 ## Checkout headers
 

@@ -1,0 +1,90 @@
+---
+title: Credit usage warnings
+description: Set thresholds on a plan credit grant and get a webhook when a company's credit balance drops to each one.
+
+slug: billing/credit-usage-warnings
+---
+
+A credit usage warning is a threshold on a plan credit grant, counted in credits remaining. When a company's balance of that credit drops to the threshold, Schematic sends a `credit.usage_warning_reached` webhook. The warning does not block usage or change the balance.
+
+The `credit.limit.warning` event fires at a fixed 80% of the balance used on every plan. Usage warnings fire at credit amounts you set on each plan's grant, so a plan with a large monthly grant can warn at a different point than a plan with a small one.
+
+## How thresholds work
+
+A threshold counts the company's whole balance of the credit: the plan grant, rollover, top-ups, and credit bundles together. A threshold of 500 fires when 500 credits remain, wherever those credits came from.
+
+Each grant takes up to five thresholds. Each value must be below the grant amount, since a threshold at or above it would fire before the company uses any credits, and no two thresholds on a grant can share a value. A per-license grant's amount depends on the company's license count, so Schematic only checks that its values are unique.
+
+Each threshold fires once, when the balance drops to it. It fires again after the balance goes back above it, for example after a top-up, a bundle purchase, or a period reset. When one draw takes the balance past several thresholds, each one sends its own webhook.
+
+### Base plan and add-ons
+
+Thresholds from every grant of a credit that applies to a company pool together, across the base plan and its add-ons, because they all count down one balance. Say a 300-credit plan warns at 60 and a 100-credit add-on that grants the same credit warns at 25. A company with both starts at 400 credits and is warned at 60, then at 25.
+
+## Set thresholds
+
+### In the dashboard
+
+Open a plan, add or edit a credit grant, and click **+ Add Threshold** under **Usage Warnings**. Enter the credits remaining for each threshold and save the grant.
+
+### With the API
+
+Pass `warning_tiers` when you [create](/api-reference/billing-credits/create-billing-plan-credit-grant) or [update](/api-reference/billing-credits/update-billing-plan-credit-grant) a plan credit grant. Each entry takes a `key`, unique within the grant, and a `value`, the credits remaining at which the warning fires:
+
+```json
+{
+  "reset_cadence": "monthly",
+  "reset_start": "billing_period",
+  "warning_tiers": [
+    { "key": "low", "value": 500 },
+    { "key": "critical", "value": 100 }
+  ]
+}
+```
+
+On update, omitting `warning_tiers` leaves the thresholds as they are, and sending an empty array removes them. Plan credit grant responses return the thresholds highest first, each with an `id`, `key`, and `value`.
+
+## Receive the webhook
+
+Subscribe a webhook endpoint to `credit.usage_warning_reached` and add a credit trigger config with the credit's `credit_id`, the same setup the other [credit trigger events](/integrations/webhooks/entitlement-triggers#credit-trigger-events) use. Schematic evaluates usage warnings only for credits an endpoint watches this way. A threshold the balance passed before any endpoint subscribed fires on the company's next draw of that credit after one does.
+
+The webhook's `company_id` is the company whose balance reached the threshold, and its `body` carries the balance and the thresholds:
+
+```json
+{
+  "action": "credit.usage_warning_reached",
+  "object_type": "credit_limit_alert",
+  "company_id": "comp_...",
+  "body": {
+    "credit_id": "bilcr_...",
+    "balance": {
+      "total": 1000,
+      "used": 520,
+      "remaining": 480,
+      "usage_percentage": 52
+    },
+    "warning_threshold_reached": 500,
+    "warning_thresholds": [500, 100],
+    "warning_threshold": 80,
+    "limit_threshold": 100,
+    "credit_type": { "credit_id": "bilcr_...", "name": "AI credits", "description": "..." },
+    "upcoming_grants": [
+      { "amount": 1000, "renewal_date": "2027-01-01T00:00:00Z", "source": "plan", "reset_cadence": "monthly", "plan_id": "plan_..." }
+    ]
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `credit_id` | The credit whose balance reached the threshold |
+| `balance` | The company's balance of the credit: `total`, `used`, `remaining`, and `usage_percentage` |
+| `warning_threshold_reached` | The threshold the balance dropped to, in credits remaining |
+| `warning_thresholds` | Every threshold that applies to the company for this credit, across its base plan and add-ons, highest first |
+| `warning_threshold`, `limit_threshold` | The fixed percentages at which `credit.limit.warning` and `credit.limit.reached` fire. They are the same on every credit trigger event. |
+| `credit_type` | The credit's name, description, and icon, with the same balance |
+| `upcoming_grants` | Plan grants scheduled to renew for this credit, with the amount and renewal date of each |
+
+## Usage warnings on entitlements
+
+A [usage warning on a plan entitlement](/feature-management/usage-warnings) is a separate setting. It is a single value, in the feature's usage units, that Schematic returns with the entitlement for your app to read, and it sends no webhook. Credit usage warnings live on the credit grant, count credits remaining, and send `credit.usage_warning_reached`.

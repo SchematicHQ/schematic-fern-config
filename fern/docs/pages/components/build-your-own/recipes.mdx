@@ -195,7 +195,9 @@ Each drop-in is the fullest version of a section like the ones above. Its page d
 | [Included Features](/components/drop-in/included-features) | `useFeatureUsage` | `deriveIncludedFeatures` |
 | [Metered Features](/components/drop-in/metered-features) | `useFeatureUsage`, `useFeatureUserUsage` | `deriveMeteredFeatures` |
 | [Credit Usage](/components/drop-in/credit-usage) | `useCreditBalances`, `useCreditUserUsage` | `deriveCreditUsage` |
+| [Credit Burndown](/components/drop-in/credit-burndown) | `useCreditUsageHistory`, `useCreditBalances` | `deriveCreditBurndown` |
 | [Overage Limit](/components/drop-in/overage-limit) | `useOverageLimit` | `deriveOverageLimit` |
+| [Usage Controls](/components/drop-in/usage-controls) | `useCreditSpendPolicies`, `useCreditBalances`, `useCompany`, `useCreditUserUsage` | `deriveUsageControls` |
 | [Upcoming Bill](/components/drop-in/upcoming-bill) | `useUpcomingInvoice` | `deriveUpcomingInvoice` |
 | [Payment Methods](/components/drop-in/payment-methods) | `usePaymentMethods`, `useSetupIntent` | `derivePaymentMethods` |
 | [Invoices](/components/drop-in/invoices) | `useInvoices` | `deriveInvoiceList` |
@@ -237,7 +239,8 @@ export function Wallet() {
               </li>
             ))}
           </ul>
-          {credit.ledger.length > 0 && <TopSpenders creditId={credit.creditId} />}
+          {credit.extraUsed && <p>{credit.extraUsed.amount} extra {credit.extraUsed.units} used</p>}
+          {credit.source.grants.length > 0 && <TopSpenders creditId={credit.creditId} />}
           {credit.purchasable && <button onClick={() => open({ steps: { initial: "credits" } })}>Buy more</button>}
         </section>
       ))}

@@ -75,7 +75,9 @@ A feature's usage period and a plan's billing period often line up, such as a mo
 
 To set this up with Stripe connected, give the plan a quarterly or yearly price and add an overage entitlement on an event-based feature with a monthly period.
 
-At the end of each month, Schematic measures that month's usage against the allowance and invoices any overage on its own Stripe invoice, separate from the plan's invoice. The month follows the date the allowance resets. Every subscription to the plan is billed this way, including subscriptions on the plan's monthly price.
+Each monthly window closes on the day the allowance resets. An allowance that resets on the billing period runs from the subscription's anniversary day to the day before the next one, so a customer who subscribed on the 15th is measured 15th to 14th. An allowance that resets at the start of the month follows the calendar month. When a window closes, Schematic measures its usage against the allowance and invoices any overage on its own Stripe invoice, separate from the plan's invoice. Every subscription to the plan is billed this way, including subscriptions on the plan's monthly price.
+
+The overage invoice normally appears within a few hours of the window closing. Stripe charges it automatically when the customer has a payment method on file. Otherwise Stripe sends it to the customer, due in 30 days.
 
 Schematic applies this when you create, edit, or copy an entitlement, and when you add a quarterly or yearly price to a plan version. Restoring an entitlement or creating a new plan version keeps the billing each entitlement was saved with. A subscription that already carries the entitlement's Stripe metered price keeps it, and Stripe continues to bill that subscription's overage at the end of its billing period.
 

@@ -62,16 +62,17 @@ Credit triggers fire based on credit usage:
 | --- | --- |
 | `credit.limit.reached` | A company's credit balance reaches the configured limit |
 | `credit.limit.warning` | A company's credit balance approaches the configured limit |
+| `credit.usage_warning_reached` | A company's credit balance drops to a [usage warning threshold](/billing/credit-usage-warnings) set on a plan credit grant |
 
 Credit triggers are configured per credit type, using a `credit_id` in the trigger config when creating or updating a webhook endpoint.
 
 ## Credit purchase events
 
-This event fires when a company successfully purchases a credit bundle:
+This event fires when a company successfully purchases a credit bundle or a [custom credit amount](/catalog/catalogs#letting-buyers-choose-a-credit-amount):
 
 | Event | When it fires |
 | --- | --- |
-| `credit.purchase.success` | A credit bundle purchase completes and the credits are granted |
+| `credit.purchase.success` | A credit bundle or custom credit amount purchase completes and the credits are granted. A checkout that buys several sends one event for each |
 
 ### Payload
 
@@ -79,8 +80,8 @@ This event fires when a company successfully purchases a credit bundle:
 
 | Field | Description |
 | --- | --- |
-| `bundleId` | ID of the purchased credit bundle |
-| `bundleName` | Name of the purchased credit bundle |
+| `bundleId` | ID of the purchased credit bundle. Absent for a custom credit amount |
+| `bundleName` | Name of the purchased credit bundle. Absent for a custom credit amount |
 | `company` | Summary of the purchasing company |
 | `credit` | Summary of the credit that was topped up |
 | `grantIds` | IDs of the credit grants created by the purchase |

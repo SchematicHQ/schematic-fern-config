@@ -282,14 +282,26 @@ Apart from the credits it burns, every inference event records what the call cos
 
 1. The `cost` your app sent, in the event's `currency`. Send it when your model gateway reports the exact amount of each call.
 2. Your environment's [rate sheet](#price-models-at-your-own-rates), when it has a price for the event's `provider`, `response_model` and `currency` at the time of the call.
-3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, and applies them to the token counts the same way the credit burn applies your rates.
-4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, including every Gemini model until you add one, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
+3. Schematic's list price for the event's `provider` and `response_model` at the time of the call. Schematic keeps list prices in USD for Anthropic and OpenAI models, Claude models on Amazon Bedrock, and Gemini models on the Gemini API and on Vertex AI. It applies them to the token counts the same way the credit burn applies your rates.
+4. None of these, and the event is unpriced. That happens for models with neither a rate sheet price nor a list price, such as a model you host yourself, and for an event that names a currency other than `usd` without sending a cost or matching a rate sheet price in that currency.
+
+A list price matches on the event's `provider` and `response_model`. Send the provider's name as shown here, or the name OpenTelemetry's GenAI conventions give it.
+
+| Models | `provider` | OpenTelemetry name |
+|---|---|---|
+| Anthropic | `anthropic` | `anthropic` |
+| OpenAI | `openai` | `openai` |
+| Claude on Amazon Bedrock | `bedrock` | `aws.bedrock` |
+| Gemini on the Gemini API | `gemini` | `gcp.gemini` |
+| Gemini on Vertex AI | `vertex_ai` | `gcp.vertex_ai` |
+
+Other models on Bedrock, and partner models on Vertex AI, have no list price. The [Model Prices tab](#price-models-at-your-own-rates) shows the provider and model name each list price is stored under.
 
 When a list price changes or Schematic corrects one, Schematic reprices the events it already priced at the old rate. An event that carried its own cost keeps it, and so does an event your rate sheet prices. Cost never changes the credits an event burns.
 
 ### Price models at your own rates
 
-Each environment has a rate sheet of per-token prices you set for a provider and model. A rate sheet price takes precedence over Schematic's list price, so add one when you pay a negotiated rate, or when you call a model Schematic has no list price for, such as a Gemini model or one you host yourself. The rate sheet sets only what calls cost you, and credit burns still use the rates on the plan.
+Each environment has a rate sheet of per-token prices you set for a provider and model. A rate sheet price takes precedence over Schematic's list price, so add one when you pay a negotiated rate, or when you call a model Schematic has no list price for, such as one you host yourself. The rate sheet sets only what calls cost you, and credit burns still use the rates on the plan.
 
 To manage the rate sheet in the app, mouse over **Catalog**, select **Credits**, and open the **Model Prices** tab. The table lists the price in effect today for each provider, model and currency, per million tokens. It shows Schematic's list prices and your rate sheet together, and marks your rate sheet's prices with an **Account** tag.
 
@@ -362,6 +374,10 @@ The **Model Prices** tab lists the same models in its **Unpriced Models** sectio
 
 In the app, the inference event and the credit ledger entry it burned each show the call's **Cost**, with whether it came from the cost you sent or the model's list price. An event with no cost reads **Unpriced**, never \$0.00.
 
+The credit ledger on the company's **Credits** tab and on the full ledger page has a **Cost** column beside **Amount** whenever the page holds an inference burn. A row that one inference event drew shows what that call cost, or **Unpriced**, and every other row shows a dash. Through the API, [List credit ledger entries](/api-reference/billing-credits/list-credit-event-ledger) and [Get credit ledger entry](/api-reference/billing-credits/get-credit-event-ledger-entry) return the same figure as `cost`, a decimal amount in the currency's major unit, such as dollars for `usd`, with its currency in `cost_currency`. Both are null on every other row and on an unpriced burn.
+
+A draw that spans several grants writes one ledger row per grant, and each of those rows carries the call's whole cost. To total cost from the ledger, count each source event once, or read [Get company inference cost](/api-reference/companies/get-company-inference-cost) instead.
+
 ## See usage and cost on the company profile
 
 ### Chart a feature's daily requests
@@ -383,6 +399,24 @@ A company that has sent inference events in the last year has a **Cost** section
 Under the figures, **Cost per day** charts cost for each day of the period, with today marked, one chart per currency. When the period's burns have a value in that currency, the chart adds a **Credit value burned** line, and the band between the two lines is the margin. Hover a day to see its cost, credit value, margin and model calls.
 
 When the shown period has no calls, the section says so. When it has calls but none matched a price, it reads **No priced calls**, and adding a [rate sheet price](#price-models-at-your-own-rates) or sending `cost` on the events fills it in.
+
+### Break cost down by user
+
+The company's **Users** tab breaks its usage down by user over the last 7, 30 or 90 days. When the company has priced model calls in that window, the metric picker offers **Cost**, with one option per currency, such as **Cost (USD)**, when the calls were priced in more than one. The tab then shows the window's **Total cost**, and the table lists each user's **Cost** and **Share** of it, heaviest first.
+
+A call reaches a user only when its inference event names one in `user`. Calls without a user count toward the total and each user's share, but belong to no row. Unpriced calls are left out, so a user whose calls are all unpriced has no cost.
+
+To read the same breakdown through the API, call [List company user usage](/api-reference/entitlements/list-company-user-usage) with `metric=cost`:
+
+```bash title="cURL"
+curl -G https://api.schematichq.com/user-usage-by-company/users \
+  -H "X-Schematic-Api-Key: $SCHEMATIC_SECRET_KEY" \
+  --data-urlencode "company_id=comp_xxxxxxxx" \
+  --data-urlencode "metric=cost" \
+  --data-urlencode "currency=usd"
+```
+
+Without `start_time` and `end_time`, the window is the 30 days up to now. Leave out `currency` to read the currency most of the company's priced calls are in, and [Get company user usage metrics](/api-reference/entitlements/get-company-user-usage-metrics) lists every currency the window's calls were priced in under `cost_currencies`. The response gives each user's `value` and `share` in `rows`, the company's `total`, and the calls sent without a user in `unattributed`.
 
 ## Check that it works
 

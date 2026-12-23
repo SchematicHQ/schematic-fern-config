@@ -35,6 +35,7 @@ declare global {
   const children: ReactNode;
   const plan: { id: string; name?: string };
   const paymentMethodId: string;
+  const isBillingAdmin: boolean;
 }
 
 export {};

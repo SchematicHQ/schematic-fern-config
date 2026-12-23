@@ -162,7 +162,7 @@ A credit the plan draws on that the company holds none of is listed with a zero 
 function useCreditUserUsage(creditId: string): ResourceHandle<CreditUserUsage>;
 ```
 
-One credit's consumption by user over the span of its live grants, read from `GET /company/credits/:credit_id/users`. `users` holds up to `FEATURE_USER_USAGE_LIMIT` (20) of the heaviest users, each with `userId`, `name`, `used`, and `share`, alongside `count`, `total`, `startTime`, `endTime`, and `unattributed`. A credit the company holds no live grant of comes back empty; an unknown credit answers 404.
+One credit's consumption by user over the span of its live grants, or the last 30 days for a credit running on postpaid overage alone, read from `GET /company/credits/:credit_id/users`. `users` holds up to `FEATURE_USER_USAGE_LIMIT` (20) of the heaviest users, each with `userId`, `name`, `used`, and `share`, alongside `count`, `total`, `startTime`, `endTime`, and `unattributed`. A credit the company holds no live grant of comes back empty; an unknown credit answers 404.
 
 ## useCreditLedger
 
@@ -255,6 +255,77 @@ The server refuses these writes with a 400 and a reason in the body:
 | Turning billing in arrears off | `canDisablePostpaid` is false |
 
 Turning billing in arrears back on is always accepted. While company-set limits are not enabled for the account, both routes answer 404, except a save that only turns billing in arrears back on.
+
+## useCreditSpendPolicies
+
+```ts
+function useCreditSpendPolicies(options?: { credits?: string[] }): ResourceHandle<SpendPolicy[]> & {
+  create: (input: SpendPolicyInput) => Promise<void>;
+  update: (id: string, changes: SpendPolicyChanges) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  isMutating: boolean;
+  mutationError: Error | undefined;
+};
+
+type SpendPolicyInput = { creditId: string; userId?: string } & (
+  | { maxPerDraw: number }
+  | { windowAmount: number; windowUnit: SpendWindowUnit }
+);
+
+type SpendPolicyChanges = { maxPerDraw?: number; windowAmount?: number; windowUnit?: SpendWindowUnit };
+
+type SpendWindowUnit = "hour" | "day" | "week" | "month" | "billing_period";
+```
+
+The company's [usage controls](/billing/usage-controls) with the writes on them, read from `GET /company/credits/spend-policies`: the caps on the whole company and on each person in it. This is the hook for a customer's admin managing limits from inside your product. To show a person the caps that bind them, updated live as they spend, use `useSchematicCreditSpendPolicies` from `@schematichq/schematic-react` instead. One list backs every call, so `credits` filters by credit id without another request.
+
+| Field | Meaning |
+| --- | --- |
+| `scopeType` | `company` for the whole company, or `user` for one person, named by `userId` and `user` (`{ id, name }`, `null` once the person is gone) |
+| `billingCreditId`, `credit` | The credit the policy caps, with `credit` carrying its `name`, `pluralName`, and `singularName`, or `null` once the credit is gone |
+| `windowAmount`, `windowUnit` | A cap that resets: credits per `hour`, `day`, `week`, `month`, or `billing_period` |
+| `maxPerDraw` | A cap on any single use. A policy sets this or a window, never both. |
+| `consumed`, `headroom`, `resetsAt` | For a window cap, what was spent in the current window, what is left, and when it resets |
+
+Windows run on UTC: a week from Monday 00:00 and a month from the 1st. `billing_period` follows the company's plan period, falls back to the calendar month without a subscription, and is for company caps only. Leave `userId` out of `create` to cap the whole company. Each person, and the company, holds one window cap per period and one per-use cap per credit, and the server answers a second with a 409. `update` changes the amount, or a window cap's period, but never the policy's credit, scope, or kind. To change those, `remove` the policy and `create` another.
+
+Every write reloads the list once it succeeds. A failure rejects with the error and records it on `mutationError`, cleared when the next write starts; it never lands on `error`. `isMutating` is a write in flight, apart from `isPending`, which is the list loading. Any session for the company can write, so show the controls only to the people your product lets manage limits. The routes answer 404 until spend policies are enabled for the account.
+
+## useCreditUsageHistory
+
+```ts
+function useCreditUsageHistory(creditId: string, options?: UseUsageHistoryOptions): ResourceHandle<CreditUsageHistory>;
+
+type UseUsageHistoryOptions = { period?: UsageHistoryPeriod };
+type UsageHistoryPeriod = "billing" | "30d" | "7d";
+```
+
+One credit's balance by day, read from `GET /company/credits/:credit_id/history`. `period` is `billing` when omitted, and `30d` and `7d` are the last 30 or 7 days, today included. Each credit and period is one resource, read once and shared by every component that asks for it. Days are UTC days, oldest first, through today.
+
+The `billing` window opens at the credit's earliest live grant, not counting the grants that book and settle a postpaid credit's overage, and runs to now. A purchase or auto top-up opens it when it was created. A credit running on overage alone, or holding no grant at all, covers the last 30 days. The balance follows the grants the company owns: a parent's counts its children's draws on them, and a child's leaves out its draws on its parent's. The window reaches back a year at most. An unknown credit answers 404.
+
+| Field | Meaning |
+| --- | --- |
+| `days` | Each day's closing `balance`, what was `consumed`, and `byFeature`, the consumption by `featureId` with `featureName` and `amount`. Holding credits for a lease or reservation moves the balance but isn't consumption. |
+| `openingBalance` | The balance before the first day. |
+| `events` | The grants and zero-outs inside the window, each with `kind` (`grant` or `zero_out`), a signed `amount`, `eventAt`, and `grantReason` or `zeroedOutReason`. Transfers between grants are left out, as they leave the balance where it was. |
+| `resetsAt` | The earliest renewal among the credit's live grants that renew, or unset when none do. |
+| `external` | The credit's ledger lives with your billing provider, and `days` is empty. |
+| `creditId`, `startTime`, `endTime` | The credit and the window. |
+
+## useFeatureUsageHistory
+
+```ts
+function useFeatureUsageHistory(featureId: string, options?: UseUsageHistoryOptions): ResourceHandle<FeatureUsageHistory>;
+```
+
+One event-based feature's usage by day, read from `GET /company/usage/:feature_id/history`, with the same `period` and sharing as [`useCreditUsageHistory`](#usecreditusagehistory). The `billing` window is the feature's current metric period, so `endTime` is when the period resets and can be in the future. The window reaches back a year at most. A feature the company has no event-based entitlement to answers 404.
+
+| Field | Meaning |
+| --- | --- |
+| `days` | Each day's `usage`, and `periodToDate`, the metric period's running total, which restarts when a period does. Today's is the usage counted toward the limit. |
+| `limit` | The company's allocation, or unset when it is unlimited. |
+| `featureId`, `startTime`, `endTime` | The feature and the window. |
 
 ## useUpcomingInvoice
 
@@ -564,7 +635,7 @@ import { BillingDataProvider } from "@schematichq/schematic-react";
 </BillingDataProvider>;
 ```
 
-`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, `unsubscribe`, `updateCreditOverdraft`, and `resetCreditOverdraft` receive the calls `usePaymentMethods`, `useSetupIntent`, `useUnsubscribe`, and `useOverageLimit` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
+`data` takes a value per resource: `catalog`, `publicCatalog`, `company`, `featureUsage`, `creditBalances`, `spendPolicies`, `upcomingInvoice`, `paymentMethods`, and `invoices`. A missing key reports as pending. Given `publicCatalog` without `catalog`, `useCatalog` reports the public source, as on a signed-out page. The per-user breakdowns are not part of `data`: they have their own props, `featureUserUsage` and `creditUserUsage`, each keyed by feature or credit id. So do the usage histories, `creditUsageHistory` and `featureUsageHistory`, keyed the same way, each taking one history for every period or one per period (`billing`, `30d`, `7d`); a credit, feature, or period left out reports as pending. `status` overrides a resource's `isPending` or `error`, so the loading and failure states render on demand, and `onRefetch` and `onLoadMoreInvoices` receive the calls a component makes. `actions` stands in for the writes: `setDefaultPaymentMethod`, `removePaymentMethod`, `createSetupIntent`, `unsubscribe`, `updateCreditOverdraft`, `resetCreditOverdraft`, `createSpendPolicy`, `updateSpendPolicy`, and `removeSpendPolicy` receive the calls `usePaymentMethods`, `useSetupIntent`, `useUnsubscribe`, `useOverageLimit`, and `useCreditSpendPolicies` make, and whatever they resolve or reject with is what the component sees. The provider also accepts `locale`, `strings`, `translate`, and `onMissingString`, so a fixture can exercise copy overrides too.
 
 ## Flags and entitlement checks
 

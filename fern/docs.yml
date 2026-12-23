@@ -260,6 +260,8 @@ navigation:
                 path: ./docs/pages/billing/prevent-overspend.mdx
               - page: Usage controls
                 path: ./docs/pages/billing/usage-controls.mdx
+              - page: Credit usage warnings
+                path: ./docs/pages/billing/credit-usage-warnings.mdx
               - page: Leases and reservations
                 path: ./docs/pages/billing/credit-leases-and-reservations.mdx
               - page: Preflight checks
@@ -308,8 +310,14 @@ navigation:
                 path: ./docs/pages/components/drop-in/credit-usage.mdx
               - page: Credit Log
                 path: ./docs/pages/components/drop-in/credit-log.mdx
+              - page: Credit Burndown
+                path: ./docs/pages/components/drop-in/credit-burndown.mdx
               - page: Overage Limit
                 path: ./docs/pages/components/drop-in/overage-limit.mdx
+              - page: Usage Controls
+                path: ./docs/pages/components/drop-in/usage-controls.mdx
+              - page: Credit Bundles
+                path: ./docs/pages/components/drop-in/credit-bundles.mdx
               - page: Upcoming Bill
                 path: ./docs/pages/components/drop-in/upcoming-bill.mdx
               - page: Payment Methods
@@ -393,6 +401,10 @@ navigation:
           - page: HubSpot integration
             path: ./docs/pages/integrations/hubspot.mdx
             icon: "fa-brands fa-hubspot"
+          - page: Zuora integration
+            path: ./docs/pages/integrations/zuora.mdx
+            icon: "fa-solid fa-file-invoice-dollar"
+            hidden: true
           - section: Webhooks
             icon: "fa-brands fa-connectdevelop"
             contents:
@@ -557,15 +569,6 @@ navigation:
             contents:
               - GET /api-keys
               - GET /api-keys/{api_key_id}
-              - POST /api-keys
-              - PUT /api-keys/{api_key_id}
-              - DELETE /api-keys/{api_key_id}
-          - section: Environments
-            slug: accounts
-            contents:
-              - POST /environments
-              - PUT /environments/{environment_id}
-              - DELETE /environments/{environment_id}
           - section: Plans
             contents:
               - page: The Plan object
@@ -588,6 +591,8 @@ navigation:
               - POST /company-memberships
               - DELETE /company-memberships/{company_membership_id}
               - POST /company-traits
+              - GET /companies/{company_id}/inference-cost
+              - GET /companies/{company_id}/inference-usage
           - section: Users
             slug: companies
             contents:
@@ -607,6 +612,15 @@ navigation:
               - POST /events
               - POST /event-batch
               - GET /events/{event_id}
+              - GET /inference-cost
+              - GET /inference-cost-rates
+              - GET /inference-rate-sheet
+              - POST /inference-rate-sheet
+              - PUT /inference-rate-sheet/{inference_rate_sheet_id}
+              - DELETE /inference-rate-sheet/{inference_rate_sheet_id}
+              - GET /otlp/settings
+              - POST /otlp/settings
+              - DELETE /otlp/settings
           - section: Features
             contents:
               - page: The Feature object
@@ -646,6 +660,8 @@ navigation:
             slug: entitlements
             contents:
               - GET /feature-usage
+              - GET /user-usage-by-company/users
+              - GET /user-usage-by-company/metrics
           - section: Billing credits
             contents:
               - GET /billing/credits
@@ -662,10 +678,14 @@ navigation:
               - GET /billing/credits/grants/company/list
               - GET /billing/credits/grants/list
               - PUT /billing/credits/grants/{grant_id}/zero-out
+              - POST /billing/credits/deductions
               - GET /billing/credits/plan-grants
               - POST /billing/credits/plan-grants
+              - PUT /billing/credits/plan-grants/{plan_grant_id}
               - DELETE /billing/credits/plan-grants/{plan_grant_id}
               - GET /billing/credits/ledger
+              - GET /v2/billing/credits/ledger
+              - GET /v2/billing/credits/ledger/{ledger_entry_id}
               - GET /billing/credits/balance-timeseries
               - POST /billing/credits/lease
               - PUT /billing/credits/lease/{lease_id}/extend
@@ -713,6 +733,7 @@ navigation:
               - GET /checkouts/{checkout_id}
               - PUT /checkouts/{checkout_id}
               - POST /checkouts/{checkout_id}/finalize
+              - POST /checkouts/{checkout_id}/reconcile
               - GET /checkouts
           - section: Tax ID
             contents:

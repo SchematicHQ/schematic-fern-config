@@ -1007,7 +1007,7 @@ components:
           nullable: true
         postpaid_charge_amount:
           type: integer
-          description: What the postpaid charges costs, in the currency's minor unit.
+          description: What the postpaid charge costs, in the currency's minor unit.
           format: int64
           nullable: true
         postpaid_charge_currency:
@@ -1662,6 +1662,12 @@ components:
         amount_remaining:
           type: integer
           format: int64
+        billing_profile_id:
+          type: string
+          description: >-
+            The company's billing profile that holds the invoice's contract.
+            Null on a Stripe invoice.
+          nullable: true
         collection_state:
           allOf:
             - $ref: '#/components/schemas/InvoiceCollectionState'
@@ -1750,6 +1756,18 @@ components:
           nullable: true
         provider_type:
           $ref: '#/components/schemas/BillingProviderType'
+        replaced_by:
+          allOf:
+            - $ref: '#/components/schemas/BillingInvoiceReferenceResponseData'
+          description: >-
+            The invoice issued in place of this one when it was voided and
+            reissued.
+          nullable: true
+        replaces:
+          allOf:
+            - $ref: '#/components/schemas/BillingInvoiceReferenceResponseData'
+          description: The voided invoice this one was issued in place of.
+          nullable: true
         settlements:
           type: array
           items:
@@ -1882,6 +1900,17 @@ components:
         - kind
         - taxable
       title: BillingInvoiceLineResponseData
+    BillingInvoiceReferenceResponseData:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+          nullable: true
+      required:
+        - id
+      title: BillingInvoiceReferenceResponseData
     BillingInvoiceResponseData:
       type: object
       properties:
@@ -2063,6 +2092,14 @@ components:
           $ref: '#/components/schemas/PaymentGating'
         purchase_order:
           type: string
+          nullable: true
+        seller:
+          allOf:
+            - $ref: '#/components/schemas/BusinessDetailsResponseData'
+          description: >-
+            Who invoices come from. On an invoice, these are the business
+            details copied when it was finalized. Null when the billing settings
+            hold none.
           nullable: true
       required:
         - collection_method
@@ -3348,11 +3385,15 @@ components:
           allOf:
             - $ref: '#/components/schemas/BillingProviderType'
           nullable: true
+        invoice_email_mode:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceEmailMode'
+          description: >-
+            Who Schematic emails each invoice it finalizes to: the billing email
+            on the invoice, or no one.
         invoice_reply_to_email:
           type: string
-          description: >-
-            Where a payer's reply to an invoice email goes. Null until set, and
-            Schematic sends no invoice email while it is null.
+          description: Where a payer's reply to an invoice email goes. Null until set.
           nullable: true
         payment_instructions:
           type: string
@@ -3365,6 +3406,7 @@ components:
           description: Whether Schematic can bill new plans in this environment.
       required:
         - default_collector
+        - invoice_email_mode
         - schematic_billing_enabled
       title: BillingSettingsResponseData
     BillingStatementLineResponseData:
@@ -6104,11 +6146,22 @@ components:
         email:
           type: string
           nullable: true
+        invoiced:
+          type: boolean
+          description: >-
+            Whether the company has been sent an invoice, by Schematic or by
+            Stripe. Drafts and upcoming previews don't count.
         legal_name:
           type: string
           nullable: true
         phone:
           type: string
+          nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            The purchase order on the company's default billing profile, printed
+            on every invoice.
           nullable: true
         tax_ids:
           type: array
@@ -6118,6 +6171,7 @@ components:
       required:
         - checkout_settings
         - custom_fields
+        - invoiced
         - tax_ids
       title: CompanyBillingDetailsResponseData
     CompanyBillingDetailsView:
@@ -6135,11 +6189,22 @@ components:
         email:
           type: string
           nullable: true
+        invoiced:
+          type: boolean
+          description: >-
+            Whether the company has been sent an invoice, by Schematic or by
+            Stripe. Drafts and upcoming previews don't count.
         legal_name:
           type: string
           nullable: true
         phone:
           type: string
+          nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            The purchase order on the company's default billing profile, printed
+            on every invoice.
           nullable: true
         tax_ids:
           type: array
@@ -6149,6 +6214,7 @@ components:
       required:
         - checkout_settings
         - custom_fields
+        - invoiced
         - tax_ids
       title: CompanyBillingDetailsView
     CompanyBillingEntityResponseData:
@@ -6552,6 +6618,21 @@ components:
         - settled
         - source
       title: CompanyCreditBalanceResponseData
+    CompanyCreditDeductionResponseData:
+      type: object
+      properties:
+        company_id:
+          type: string
+        credit_id:
+          type: string
+        quantity:
+          type: number
+          format: double
+      required:
+        - company_id
+        - credit_id
+        - quantity
+      title: CompanyCreditDeductionResponseData
     CompanyCreditOverdraftResponseData:
       type: object
       properties:
@@ -8917,6 +8998,25 @@ components:
         - plan_versions
         - users
       title: ConditionView
+    ConfigurationExportMetadata:
+      type: object
+      description: >-
+        Exports the environment's plans and add-ons with their entitlements,
+        features, flags, credit types and credit bundles as one CSV. A Record
+        Type column names each row's kind, and only the columns that apply to it
+        are filled. Each plan exports its published version, or its draft if it
+        was never published, followed by that version's entitlements.
+        Company-scoped custom plans are left out. Prices are in the currency's
+        minor unit.
+      properties:
+        export_type:
+          type: string
+          description: 'Discriminator: always "configuration" for this variant'
+          enum:
+            - configuration
+      required:
+        - export_type
+      title: ConfigurationExportMetadata
     ContractBillingDetailsRequestBody:
       type: object
       properties:
@@ -9408,9 +9508,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -9700,11 +9800,11 @@ components:
           description: >-
             Optional limit on how far the balance may go below zero, in credits.
             It is a floor on the balance rather than an allowance per invoice
-            window: the balance may run down to minus this figure, and beyond it
-            the flag check denies the same way an exhausted balance does with
-            postpaid off. Nothing resets when an invoice window rolls, so a
-            company that reaches the limit stays denied until a new grant lands
-            or the negative balance is settled. Omit for no limit.
+            window: the balance may run down to minus this figure, and beyond
+            it, usage is blocked just as it would be at zero without postpaid.
+            Nothing resets when an invoice window rolls, so a company that
+            reaches the limit stays denied until a new grant lands or the
+            negative balance is settled. Omit for no limit.
           format: double
           nullable: true
           exclusiveMinimum: true
@@ -9737,11 +9837,10 @@ components:
           type: boolean
           description: >-
             Whether consumption may continue past a zero balance. When false
-            (the default) the flag check denies once the balance is exhausted,
-            which is the existing behavior. When true, consumption continues and
-            accrues at postpaid_rate_per_unit, settled on arrears_cadence.
-            Intended for invoice-billed customers on net terms, who have no card
-            for auto top-up to charge.
+            (the default), usage is blocked once the balance runs out. When
+            true, consumption continues and accrues at postpaid_rate_per_unit,
+            settled on arrears_cadence. Intended for invoice-billed customers on
+            net terms, who have no card for auto top-up to charge.
           nullable: true
         postpaid_rate_per_unit:
           type: integer
@@ -10605,9 +10704,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -11428,9 +11527,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -13027,8 +13126,10 @@ components:
       properties:
         bundle_id:
           type: string
+          nullable: true
         bundle_name:
           type: string
+          nullable: true
         company:
           $ref: '#/components/schemas/CreditsWebhookCompanySummary'
         credit:
@@ -13042,8 +13143,6 @@ components:
           type: integer
           format: int64
       required:
-        - bundle_id
-        - bundle_name
         - grant_ids
         - quantity
       title: CreditsCreditPurchaseSuccess
@@ -13505,6 +13604,7 @@ components:
         mapping:
           audit-log: '#/components/schemas/AuditLogExportMetadata'
           company-feature-usage: '#/components/schemas/CompanyFeatureUsageExportMetadata'
+          configuration: '#/components/schemas/ConfigurationExportMetadata'
           credit-balance: '#/components/schemas/CreditBalanceExportMetadata'
           credit-ledger: '#/components/schemas/CreditLedgerExportMetadata'
           event: '#/components/schemas/EventExportMetadata'
@@ -13512,6 +13612,7 @@ components:
       oneOf:
         - $ref: '#/components/schemas/CompanyFeatureUsageExportMetadata'
         - $ref: '#/components/schemas/AuditLogExportMetadata'
+        - $ref: '#/components/schemas/ConfigurationExportMetadata'
         - $ref: '#/components/schemas/CreditBalanceExportMetadata'
         - $ref: '#/components/schemas/CreditLedgerExportMetadata'
         - $ref: '#/components/schemas/EventExportMetadata'
@@ -13566,6 +13667,7 @@ components:
       enum:
         - audit-log
         - company-feature-usage
+        - configuration
         - credit-balance
         - credit-ledger
         - event
@@ -13589,6 +13691,27 @@ components:
         - id
         - name
       title: DatastreamCompanyPlan
+    DeductCompanyCreditsRequestBody:
+      type: object
+      properties:
+        company_id:
+          type: string
+        credit_id:
+          type: string
+        idempotency_key:
+          type: string
+          nullable: true
+          maxLength: 255
+        quantity:
+          type: number
+          format: double
+          exclusiveMinimum: true
+          minimum: 0
+      required:
+        - company_id
+        - credit_id
+        - quantity
+      title: DeductCompanyCreditsRequestBody
     DeleteBillingPlanCreditGrantRequestBody:
       type: object
       properties:
@@ -14244,6 +14367,22 @@ components:
             type: string
           type: object
           description: Key-value pairs to identify company associated with track event
+        cost:
+          type: object
+          description: What the work behind this event cost you. Requires a secret API key
+          properties:
+            amount:
+              type: string
+              description: >-
+                Cost as a decimal string in major currency units (dollars, not
+                cents, for usd), with at most 8 decimal places
+            currency:
+              type: string
+              description: ISO 4217 currency code for amount
+          required:
+            - amount
+            - currency
+          title: EventBodyTrackCost
         event:
           type: string
           description: The name of the type of track event
@@ -14293,24 +14432,25 @@ components:
         cost:
           type: string
           description: >-
-            What the inference call cost, as a decimal amount in currency
-            (dollars, not cents, for usd). Absent when the call has no price,
-            for other event types, and when listing events.
+            What the event cost, as a decimal amount in currency (dollars, not
+            cents, for usd). Set on inference events that have a price and on
+            track events sent with a cost. Absent when listing events.
           nullable: true
         cost_source:
           allOf:
             - $ref: '#/components/schemas/InferenceCostSource'
           description: >-
-            Where the inference call's cost came from: provided when the request
-            reported it, list_price when Schematic priced it from the model's
-            list price, unpriced when neither applied. Absent for other event
-            types and when listing events.
+            Where the cost came from: provided when the request reported it,
+            list_price when Schematic priced an inference call from the model's
+            list price, unpriced when an inference call has no price. Absent on
+            track events sent without a cost, for other event types, and when
+            listing events.
           nullable: true
         currency:
           type: string
           description: >-
-            Lowercase ISO currency code for cost. Absent for other event types
-            and when listing events.
+            Lowercase ISO currency code for cost. Absent on track events sent
+            without a cost, for other event types, and when listing events.
           nullable: true
         enriched_at:
           type: string
@@ -16678,6 +16818,11 @@ components:
         - draft
         - finalized
         - void
+    InvoiceEmailMode:
+      type: string
+      enum:
+        - customer
+        - none
     InvoiceLineKind:
       type: string
       enum:
@@ -20665,6 +20810,16 @@ components:
             means send_invoice, and it is only accepted with migration_strategy
             immediate and proration_behavior always_invoice.
           nullable: true
+        collector:
+          allOf:
+            - $ref: '#/components/schemas/Collector'
+          description: >-
+            Who collects payment on the company's invoices: external or
+            stripe_payments. Only when Schematic bills the company. Applies to
+            the company's billing profile. Omitted keeps the billing profile's
+            collector, which a new profile takes from the account's billing
+            settings.
+          nullable: true
         coupon_external_id:
           type: string
           description: >-
@@ -20735,6 +20890,16 @@ components:
           nullable: true
           maximum: 365
           minimum: 0
+        legal_name:
+          type: string
+          description: >-
+            The name invoices are addressed to in place of the company's name.
+            Stored on the company's billing profile and printed on invoices
+            Schematic issues. Only honored on a first publish that starts a
+            subscription. Omitted or blank keeps the billing profile's legal
+            name.
+          nullable: true
+          maxLength: 255
         migration_strategy:
           $ref: '#/components/schemas/PlanVersionMigrationStrategy'
         payment_gating:
@@ -20773,6 +20938,17 @@ components:
             is nothing to prorate. With scheduled any value is accepted and
             omitted means none. Not accepted with leave.
           nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            A purchase order number printed on every invoice. Stored on the
+            company's billing profile; when Stripe bills the company it is also
+            added to the Stripe customer's invoice custom fields, at most 140
+            characters. Only honored on a first publish that starts a
+            subscription. Omitted or blank keeps the billing profile's purchase
+            order.
+          nullable: true
+          maxLength: 255
         require_no_migration:
           type: boolean
           description: >-
@@ -20795,6 +20971,16 @@ components:
           nullable: true
         tax_id:
           $ref: '#/components/schemas/TaxIDInput'
+        tax_ids:
+          type: array
+          description: >-
+            Every tax ID printed on the company's invoices, replacing the ones
+            it holds. Only honored on a first publish that starts a
+            subscription. Not accepted with tax_id.
+          items:
+            $ref: '#/components/schemas/TaxIDInput'
+          nullable: true
+          maxItems: 10
         term:
           allOf:
             - $ref: '#/components/schemas/PlanVersionTerm'
@@ -21288,6 +21474,14 @@ components:
       required:
         - error_codes
       title: RetryMigrationRequestBody
+    RetryZuoraCalloutSetupRequestBody:
+      type: object
+      properties:
+        event:
+          type: string
+          nullable: true
+          maxLength: 255
+      title: RetryZuoraCalloutSetupRequestBody
     Rule:
       type: object
       properties:
@@ -23587,11 +23781,11 @@ components:
           description: >-
             Optional limit on how far the balance may go below zero, in credits.
             It is a floor on the balance rather than an allowance per invoice
-            window: the balance may run down to minus this figure, and beyond it
-            the flag check denies the same way an exhausted balance does with
-            postpaid off. Nothing resets when an invoice window rolls, so a
-            company that reaches the limit stays denied until a new grant lands
-            or the negative balance is settled. Send null to remove the limit.
+            window: the balance may run down to minus this figure, and beyond
+            it, usage is blocked just as it would be at zero without postpaid.
+            Nothing resets when an invoice window rolls, so a company that
+            reaches the limit stays denied until a new grant lands or the
+            negative balance is settled. Send null to remove the limit.
           format: double
           nullable: true
           exclusiveMinimum: true
@@ -23619,11 +23813,10 @@ components:
           type: boolean
           description: >-
             Whether consumption may continue past a zero balance. When false
-            (the default) the flag check denies once the balance is exhausted,
-            which is the existing behavior. When true, consumption continues and
-            accrues at postpaid_rate_per_unit, settled on arrears_cadence.
-            Intended for invoice-billed customers on net terms, who have no card
-            for auto top-up to charge.
+            (the default), usage is blocked once the balance runs out. When
+            true, consumption continues and accrues at postpaid_rate_per_unit,
+            settled on arrears_cadence. Intended for invoice-billed customers on
+            net terms, who have no card for auto top-up to charge.
           nullable: true
         postpaid_rate_per_unit:
           type: integer
@@ -23754,11 +23947,20 @@ components:
             Schematic needs Schematic Billing on. Send null to use the connected
             provider.
           nullable: true
+        invoice_email_mode:
+          allOf:
+            - $ref: '#/components/schemas/InvoiceEmailMode'
+          description: >-
+            Who Schematic emails each invoice it finalizes to. customer sends it
+            to the billing email on the invoice and needs
+            invoice_reply_to_email. none sends no invoice email. Left out, it
+            stays as it is.
+          nullable: true
         invoice_reply_to_email:
           type: string
           description: >-
-            Where a payer's reply to an invoice email goes. Schematic sends no
-            invoice email until it is set. Send null to clear it.
+            Where a payer's reply to an invoice email goes. Send null to clear
+            it, which needs invoice_email_mode to be none.
           nullable: true
           maxLength: 255
         payment_instructions:
@@ -24486,9 +24688,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -25310,7 +25512,7 @@ components:
           description: The credit bundle a payment for the rate plan grants
         rate_plan_id:
           type: string
-          description: ID of the Zuora product rate plan the credit pack is sold as
+          description: ID of the Zuora product rate plan the credit bundle is sold as
           maxLength: 255
       required:
         - credit_bundle_id
@@ -25368,9 +25570,9 @@ components:
             allowance to the whole period; an allowance that resets daily or
             weekly is refused when Stripe bills the overage. Set to monthly or
             quarterly to have overage assessed each month or quarter and billed
-            on its own invoice, which is the point of the setting on annual
-            plans. A quarter charges each month's usage against that month's
-            allowance. Only applies to overage price behavior.
+            on its own invoice, so an annual plan bills overage before renewal.
+            A quarter charges each month's usage against that month's allowance.
+            Only applies to overage price behavior.
           nullable: true
         overage_billing_product_id:
           type: string
@@ -25856,6 +26058,16 @@ components:
         - cost
         - credits
         - feature
+    VoidAndReissueInvoiceRequestBody:
+      type: object
+      properties:
+        send_email:
+          type: boolean
+          description: >-
+            Whether to email the new invoice to the billing email. Defaults to
+            true.
+          nullable: true
+      title: VoidAndReissueInvoiceRequestBody
     WarningTier:
       type: object
       properties:
@@ -26255,11 +26467,54 @@ components:
           type: string
           format: date-time
           nullable: true
+        setup_error:
+          $ref: '#/components/schemas/ZuoraCalloutSetupError'
         stale:
           type: boolean
       required:
         - stale
       title: ZuoraCalloutHealth
+    ZuoraCalloutSetup:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZuoraNotification'
+          maxItems: 1000
+        setup_error:
+          $ref: '#/components/schemas/ZuoraCalloutSetupError'
+      required:
+        - notifications
+      title: ZuoraCalloutSetup
+    ZuoraCalloutSetupError:
+      type: object
+      properties:
+        events:
+          type: array
+          items:
+            type: string
+          maxItems: 1000
+        failed_at:
+          type: string
+          format: date-time
+        message:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+          maxItems: 1000
+        status_code:
+          type: integer
+          format: int64
+          nullable: true
+      required:
+        - events
+        - failed_at
+        - message
+        - reasons
+      title: ZuoraCalloutSetupError
     ZuoraCalloutSigningSecret:
       type: object
       properties:
@@ -26310,7 +26565,7 @@ components:
           type: string
         rate_plan_id:
           type: string
-          description: ID of the Zuora product rate plan the credit pack is sold as
+          description: ID of the Zuora product rate plan the credit bundle is sold as
         rate_plan_name:
           type: string
           description: Name of the rate plan in the Zuora catalog mirrored by Refresh Data
@@ -26341,6 +26596,44 @@ components:
           description: >-
             REST endpoint of the connected Zuora tenant, such as
             https://rest.zuora.com
+          nullable: true
+        callout_setup_error:
+          type: object
+          description: >-
+            Why the last attempt to create the payment and order callouts in
+            Zuora failed; absent once one succeeds
+          properties:
+            events:
+              type: array
+              description: >-
+                The callout events Zuora refused, such as payment-changed and
+                order-processed
+              items:
+                type: string
+              maxItems: 10
+            failed_at:
+              type: string
+              format: date-time
+            message:
+              type: string
+              description: What failed, in words fit to show the customer
+            reasons:
+              type: array
+              description: The reasons Zuora gave, as it worded them
+              items:
+                type: string
+              maxItems: 100
+            status_code:
+              type: integer
+              description: >-
+                The HTTP status the failure stands for, such as 403 when the
+                Zuora API user lacks permission
+              nullable: true
+          required:
+            - events
+            - failed_at
+            - message
+            - reasons
           nullable: true
         callout_signing_secret_masked:
           type: string
@@ -26397,14 +26690,23 @@ components:
         created_at:
           type: string
           format: date-time
+          nullable: true
+        event:
+          type: string
         name:
           type: string
+        recorded:
+          type: boolean
+        retired:
+          type: boolean
         zuora_id:
           type: string
+          nullable: true
       required:
-        - created_at
+        - event
         - name
-        - zuora_id
+        - recorded
+        - retired
       title: ZuoraNotification
     ZuoraNotifications:
       type: object
@@ -28234,6 +28536,46 @@ paths:
                   - data
                   - params
                 title: CountBillingCreditsResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /billing/credits/deductions:
+    post:
+      operationId: deductCompanyCredits
+      summary: Deduct company credits
+      tags:
+        - credits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeductCompanyCreditsRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CompanyCreditDeductionResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: DeductCompanyCreditsParams
+                required:
+                  - data
+                  - params
+                title: DeductCompanyCreditsResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -42049,6 +42391,87 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/ServerError'
+  /integrations/zuora/callouts/{event}:
+    delete:
+      operationId: deleteZuoraCallout
+      summary: Delete zuora callout
+      tags:
+        - integrationsapi
+      parameters:
+        - name: event
+          in: path
+          description: event
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DeleteResponse'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: DeleteZuoraCalloutParams
+                required:
+                  - data
+                  - params
+                title: DeleteZuoraCalloutResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /integrations/zuora/callouts/setup:
+    post:
+      operationId: retryZuoraCalloutSetup
+      summary: Retry zuora callout setup
+      tags:
+        - integrationsapi
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryZuoraCalloutSetupRequestBody'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ZuoraCalloutSetup'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: RetryZuoraCalloutSetupParams
+                required:
+                  - data
+                  - params
+                title: RetryZuoraCalloutSetupResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /integrations/zuora/credit-bundle-mappings:
     get:
       operationId: listZuoraCreditBundleMappings
@@ -42815,6 +43238,53 @@ paths:
                   - data
                   - params
                 title: VoidNativeInvoiceResponse
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /invoices/{invoice_id}/void-and-reissue:
+    post:
+      operationId: voidAndReissueInvoice
+      summary: Void and reissue invoice
+      tags:
+        - billing
+      parameters:
+        - name: invoice_id
+          in: path
+          description: invoice_id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoidAndReissueInvoiceRequestBody'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/BillingInvoiceDetailResponseData'
+                  params:
+                    type: object
+                    description: Input parameters
+                    title: VoidAndReissueInvoiceParams
+                required:
+                  - data
+                  - params
+                title: VoidAndReissueInvoiceResponse
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
