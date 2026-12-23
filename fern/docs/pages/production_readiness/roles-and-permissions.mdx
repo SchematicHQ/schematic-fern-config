@@ -44,7 +44,7 @@ These are granted per environment:
 | **Overrides** | Create, edit, and delete company-level overrides |
 | **Plan Entitlements** | Create, edit, and delete the entitlements attached to a plan |
 | **Plan Versions** | Create, edit, and delete plan versions, and create, retry, cancel, or complete the migrations that move subscribers between them |
-| **Plan & Billing** | Manage plan billing configuration, grant credits to companies, and view and change your organization's Schematic subscription under **Settings → Plans** and **Settings → Usage & Billing** |
+| **Plan & Billing** | Set a plan's prices, charge type, billing strategy, trial settings, and prices in other currencies; grant credits to companies; and view and change your organization's Schematic subscription under **Settings → Plans** and **Settings → Usage & Billing** |
 | **Credits** | Create, edit, and delete credits |
 | **Components** | Create, edit, and delete embedded UI components |
 | **Data Exports** | Create data exports, including the export from the **Export** button on the **Companies** list, which members without this permission do not see. A credit ledger export also needs **Plan & Billing**. |
@@ -53,7 +53,7 @@ These are granted per environment:
 
 ![Environment permissions for a member](../../assets/images/production_readiness/rbac-environment-permissions.png)
 
-When a member saves a plan, Schematic checks each part of the change against its own permission. A save that changes entitlements needs **Plan Entitlements**, and a save that changes credit grants needs **Plan & Billing**, on top of **Plans & Add-ons**. If any part fails the check, Schematic refuses the whole save. On a custom plan, **Custom Plans** takes the place of all three, and it also replaces **Plan Versions** for that plan's migrations.
+When a member saves a plan, Schematic checks each part of the change against its own permission. A save that changes entitlements needs **Plan Entitlements**, and a save that changes credit grants or the plan's billing needs **Plan & Billing**, on top of **Plans & Add-ons**. A save that leaves the plan's billing as it was needs only **Plans & Add-ons**, so a member without **Plan & Billing** can still rename a paid plan. If any part fails the check, Schematic refuses the whole save. On a custom plan, **Custom Plans** takes the place of all three, and it also replaces **Plan Versions** for that plan's migrations.
 
 ## Assigning roles and permissions
 
