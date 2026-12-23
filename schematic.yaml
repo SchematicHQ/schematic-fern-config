@@ -6146,11 +6146,22 @@ components:
         email:
           type: string
           nullable: true
+        invoiced:
+          type: boolean
+          description: >-
+            Whether the company has been sent an invoice, by Schematic or by
+            Stripe. Drafts and upcoming previews don't count.
         legal_name:
           type: string
           nullable: true
         phone:
           type: string
+          nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            The purchase order on the company's default billing profile, printed
+            on every invoice.
           nullable: true
         tax_ids:
           type: array
@@ -6160,6 +6171,7 @@ components:
       required:
         - checkout_settings
         - custom_fields
+        - invoiced
         - tax_ids
       title: CompanyBillingDetailsResponseData
     CompanyBillingDetailsView:
@@ -6177,11 +6189,22 @@ components:
         email:
           type: string
           nullable: true
+        invoiced:
+          type: boolean
+          description: >-
+            Whether the company has been sent an invoice, by Schematic or by
+            Stripe. Drafts and upcoming previews don't count.
         legal_name:
           type: string
           nullable: true
         phone:
           type: string
+          nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            The purchase order on the company's default billing profile, printed
+            on every invoice.
           nullable: true
         tax_ids:
           type: array
@@ -6191,6 +6214,7 @@ components:
       required:
         - checkout_settings
         - custom_fields
+        - invoiced
         - tax_ids
       title: CompanyBillingDetailsView
     CompanyBillingEntityResponseData:
@@ -20786,6 +20810,16 @@ components:
             means send_invoice, and it is only accepted with migration_strategy
             immediate and proration_behavior always_invoice.
           nullable: true
+        collector:
+          allOf:
+            - $ref: '#/components/schemas/Collector'
+          description: >-
+            Who collects payment on the company's invoices: external or
+            stripe_payments. Only when Schematic bills the company. Applies to
+            the company's billing profile. Omitted keeps the billing profile's
+            collector, which a new profile takes from the account's billing
+            settings.
+          nullable: true
         coupon_external_id:
           type: string
           description: >-
@@ -20856,6 +20890,16 @@ components:
           nullable: true
           maximum: 365
           minimum: 0
+        legal_name:
+          type: string
+          description: >-
+            The name invoices are addressed to in place of the company's name.
+            Stored on the company's billing profile and printed on invoices
+            Schematic issues. Only honored on a first publish that starts a
+            subscription. Omitted or blank keeps the billing profile's legal
+            name.
+          nullable: true
+          maxLength: 255
         migration_strategy:
           $ref: '#/components/schemas/PlanVersionMigrationStrategy'
         payment_gating:
@@ -20894,6 +20938,17 @@ components:
             is nothing to prorate. With scheduled any value is accepted and
             omitted means none. Not accepted with leave.
           nullable: true
+        purchase_order:
+          type: string
+          description: >-
+            A purchase order number printed on every invoice. Stored on the
+            company's billing profile; when Stripe bills the company it is also
+            added to the Stripe customer's invoice custom fields, at most 140
+            characters. Only honored on a first publish that starts a
+            subscription. Omitted or blank keeps the billing profile's purchase
+            order.
+          nullable: true
+          maxLength: 255
         require_no_migration:
           type: boolean
           description: >-
@@ -20916,6 +20971,16 @@ components:
           nullable: true
         tax_id:
           $ref: '#/components/schemas/TaxIDInput'
+        tax_ids:
+          type: array
+          description: >-
+            Every tax ID printed on the company's invoices, replacing the ones
+            it holds. Only honored on a first publish that starts a
+            subscription. Not accepted with tax_id.
+          items:
+            $ref: '#/components/schemas/TaxIDInput'
+          nullable: true
+          maxItems: 10
         term:
           allOf:
             - $ref: '#/components/schemas/PlanVersionTerm'
