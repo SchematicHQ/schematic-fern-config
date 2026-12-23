@@ -1,6 +1,6 @@
 ---
 title: Revenue recognition data
-description: What the credit ledger gives your accounting team toward rev rec under ASC 606, where the boundary with Stripe sits, and how to pull the numbers.
+description: What the credit ledger gives your accounting team toward rev rec under ASC 606, where the boundary with your billing provider sits, and how to pull the numbers.
 
 slug: billing/revenue-recognition
 ---
@@ -22,7 +22,7 @@ The model has five steps: identify the contract with the customer, identify the 
 
 Revenue follows satisfaction of the obligation rather than receipt of cash. Under credit-based pricing the two are separated in time: the customer pays when the bundle is purchased, and the obligation is satisfied as credits are consumed over the period that follows. The unconsumed portion is deferred revenue until it is drawn. Credits that are never consumed fall under the standard's guidance on unexercised customer rights, and are generally recognized as breakage.
 
-The first four steps are properties of the contract and its price, which live in the Schematic catalog and in Stripe. The fifth is a measurement question about what has actually been delivered, and that is what the credit ledger records.
+The first four steps are properties of the contract and its price, which live in the Schematic catalog and in your billing provider. The fifth is a measurement question about what has actually been delivered, and that is what the credit ledger records.
 
 The five steps are short to state and full of judgment in application, which is why the treatment is your accountants' call rather than a schema decision. What follows is the data available to support whichever call they make.
 
@@ -30,8 +30,8 @@ The five steps are short to state and full of judgment in application, which is 
 
 | Concern | System |
 | --- | --- |
-| What a customer bought, at what price | Schematic catalog, synced to Stripe |
-| The invoice, the payment, the tax | [Stripe](/integrations/stripe) |
+| What a customer bought, at what price | Schematic catalog, synced to your billing provider |
+| The invoice, the payment, the tax | Your billing provider |
 | Every grant, draw, expiry, and transfer, with price and timestamp | Schematic credit ledger |
 | Journal entries, deferred revenue schedules, and the ASC 606 policy | Your accounting or rev-rec system |
 
@@ -96,7 +96,7 @@ Each grant carries the fields a deferred revenue schedule line requires:
 
 On a ratable approach, a purchased grant of 10,000 credits at \$800 with `quantity_used` of 3,200 represents \$256 delivered and \$544 deferred. Whether a ratable approach is appropriate for a given product is an accounting determination and outside the scope of these docs. The relevant point is that the inputs are recorded per grant rather than aggregated into a balance.
 
-Credits purchased as a bundle also carry `billing_invoice_id`, which links the grant to the Stripe invoice the payment was recorded on.
+Credits purchased as a bundle also carry `billing_invoice_id`, which links the grant to the invoice in your billing provider that the payment was recorded on.
 
 ## The ledger in the app
 
@@ -133,7 +133,7 @@ Three constraints apply. `company_id` is required, so each call returns one comp
 
 Grants are available separately through [List credit grants](/api-reference/billing-credits/list-billing-plan-credit-grants). For a period-end schedule this is usually the better starting point, because one row already summarizes granted, used, and remaining amounts.
 
-Bundle purchases, plan charges, and the invoices behind them come from [Stripe](/integrations/stripe).
+Bundle purchases, plan charges, and the invoices behind them come from your billing provider.
 
 ## Exporting the ledger
 

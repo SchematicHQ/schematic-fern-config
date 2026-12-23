@@ -45,7 +45,7 @@ In SDKs, this field is called `PlanChangeResponseDataAction`, whereas in the raw
 | `"checkout"`                    | The company changed plans via a checkout flow.                                                             | Common                                                         |
 | `"company_upsert"`              | A plan change occurred as a result of a company being created or updated (often upon company creation).    | Common                                                         |
 | `"manage_plan"`                 | A plan was changed using the "Manage Plan" interface in the Schematic dashboard.                           | Common, and driven by you                                      |
-| `"subscription_change"`         | The plan change resulted from a change in Stripe (e.g. non-payment, trial expiration)                      | Common                                                         |
+| `"subscription_change"`         | The plan change resulted from a change in your billing provider (e.g. non-payment, trial expiration)       | Common                                                         |
 | `"fallback_plan"`               | The company was moved to a fallback plan.                                                                  | Rare                                                    |
 | `"plan_billing_product_changed"`| A plan's underlying billing product was changed, forcing a plan update for the company.                    | Rare                                                           |
 | `"plan_deleted"`                | The company was moved off a plan because the plan was deleted.                                             | Rare                                                           |
@@ -114,7 +114,7 @@ Below are some common scenarios that you may want to test for and which values y
 | Customer's trial ends and is moved to the trial expiry plan | `subscription_change` |  | `trial_expiry` |
 | Customer is on a trial and checks out onto a paid plan | `checkout` | `upgrade_trial` | |
 | Customer is on a trial and checks out onto a free plan | `checkout` | `unsubscribe` | |
-| Customer missed payments and Stripe cancels subscription | `subscription_change` | | |
+| Customer missed payments and your billing provider cancels subscription | `subscription_change` | | |
 
 ### Trial to free compared with paid to free
 
