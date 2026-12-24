@@ -86,6 +86,7 @@ Stripe bills pay-as-you-go, overage, and tiered prices in arrears, at the end of
 | [Subscribe](#subscribe) from a free plan | Starts a new period on the day of the change | None to bill, because a free plan has no usage prices |
 | [Downgrade](#downgrade) | Starts a new period on the day of the change | Billed on the change's invoice, at the current plan's prices |
 | [Scheduled downgrade](#scheduled-downgrades) | Runs to its end, and the new plan starts with the next period | Billed on the renewal invoice, at the current plan's prices |
+| [Plan version migration](#plan-version-migration) | Keeps the current period and renewal date | Billed when the period ends, at the new version's prices, whether they went up or down |
 | [Unsubscribe](#unsubscribe) to a free plan, or cancel immediately | Ends on the day of the change | Billed on a final invoice that day |
 | [Cancel at the end of the billing period](#unsubscribe) | Runs to its end | Billed on the final invoice when the period ends |
 
@@ -119,6 +120,21 @@ Moving a company from a free plan to a paid plan starts a new billing period on 
 A downgrade, including a change to a shorter billing period such as yearly to monthly, starts a new billing period on the day of the change. Stripe bills the usage so far on the change's own invoice at the current plan's prices, and the new plan's usage starts at zero. The pane lists those charges under **Usage billed now** and shows the new plan's usage rows with none used this period.
 
 With [scheduled downgrades](#scheduled-downgrades) on, the downgrade waits for the end of the billing period. The company stays on the current plan until then, Stripe bills the period's usage on the renewal invoice at the current plan's prices, and the new plan starts with the next period.
+
+#### Plan version migration
+
+When you [migrate a company](/catalog/plans#plan-version-migrations) to a new version of a standard plan, the company keeps its billing period and renewal date. Stripe bills the whole period's pay-as-you-go, overage, and tiered usage at the new version's prices when the period ends, including usage from before the migration. This applies to price increases and price decreases.
+
+For example, a company uses 100 units at $1 each, and you migrate it to a version that charges $2 per unit. The next invoice bills those 100 units at $2, for $200 instead of $100.
+
+The migration's timing changes when the base price moves, but not how usage is billed:
+
+| Timing | Base price | Usage this period |
+| --- | --- | --- |
+| Immediately | Changes on the day of the migration, with the proration you choose | Billed at the new version's prices |
+| At End of Billing Period | Changes at renewal | Billed at the new version's prices, because the company migrates just before the period ends |
+
+To bill a period's usage at the old prices, keep the company on its current version until it renews, then migrate it immediately from the plan's **Migrations** tab. Stripe bills the finished period at the old prices, and the new prices cover all usage in the period that just started.
 
 #### Unsubscribe
 
