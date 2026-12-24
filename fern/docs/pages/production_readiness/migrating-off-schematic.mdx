@@ -5,7 +5,7 @@ description: Move billing, flag checks, and your Schematic data to another billi
 slug: production_readiness/migrating_off_schematic
 ---
 
-Schematic builds on Stripe's billing platform and extends it with a product catalog, entitlement management, credits, and limit enforcement, so one system covers everything from what a customer pays to what your app lets them do. A billing system on its own, including Stripe Billing, covers the first set of pieces below. Schematic adds the second.
+Schematic combines billing with a product catalog, entitlement management, credits, and limit enforcement, so one system covers everything from what a customer pays to what your app lets them do. A billing system on its own covers the first set of pieces below. Schematic adds the second.
 
 | Piece | Handled by |
 |---|---|
@@ -20,11 +20,15 @@ Schematic builds on Stripe's billing platform and extends it with a product cata
 | Limit enforcement in your app | Schematic |
 | Checkout and the customer portal | Schematic |
 
-Billing systems are complex, and running one is rarely the core of your business. We built Schematic to keep that work off your team's plate. If you choose to leave, the billing pieces keep running in Stripe, and your team takes on replacing the Schematic pieces you use. This page covers how to cut over without your customers seeing a change in billing or in what your app lets them do.
+Billing systems are complex, and running one is rarely the core of your business. We built Schematic to keep that work off your team's plate. If you choose to leave, your team takes on replacing the Schematic pieces you use. If you have a billing provider connected to Schematic, such as Stripe or Zuora, the billing pieces keep running there. This page covers how to cut over without your customers seeing a change in billing or in what your app lets them do.
 
-# What stays in Stripe
+# What stays in your billing provider
 
-Your customers, subscriptions, and payment methods are stored in your own Stripe account. When you disconnect Schematic, Stripe keeps billing your existing subscriptions at their current prices. Current invoices, the usage already accrued on monetized entitlements such as pay-as-you-go and pay-in-advance, and each customer's trial state stay in Stripe as well.
+If you have a billing provider connected to Schematic, your customers, subscriptions, invoices, and payment methods are stored in your own account with that provider. When you disconnect Schematic, the provider keeps billing your existing subscriptions at their current prices.
+
+## If your billing provider is Stripe
+
+The usage already accrued on monetized entitlements such as pay-as-you-go and pay-in-advance stays in Stripe, as does each customer's trial state.
 
 Schematic also sends new data to Stripe on your behalf, and that stops when you disconnect. Put a replacement in place for each of these before you do:
 
@@ -38,7 +42,7 @@ For every record Schematic writes to Stripe and every Stripe change it reads bac
 
 # What Schematic manages
 
-Four pieces live in Schematic rather than Stripe, so you export them and recreate them in your new system:
+Four pieces live in Schematic whether or not you have a billing provider, so you export them and recreate them in your new system:
 
 - Your catalog of plans, plan versions, add-ons, features, and the entitlements that connect them, including per-company overrides.
 - The credit ledger, including credit definitions, grants, and each company's current balance.
@@ -136,9 +140,11 @@ const hasAccess = await client.checkFlag(
 
 If you restored with a custom `--prefix`, set the same value as `redisKeyPrefix` in the SDK. The other backend SDKs take the same settings under their own names. See each SDK's Replicator mode section.
 
-# Moving off Stripe
+# Moving off your billing provider
 
-If you're leaving Stripe as well, Stripe can transfer your customers' card data to another PCI-compliant payment processor. See Stripe's guide to [requesting a payment data export](https://docs.stripe.com/get-started/data-migrations/pan-export). Stripe doesn't include subscriptions or payment history in that export, so pull those from the Stripe API or Dashboard.
+If you have a billing provider and you're leaving it as well, ask the provider how it transfers your customers' payment methods to a new payment processor before you close that account.
+
+Stripe can transfer your customers' card data to another PCI-compliant payment processor. See Stripe's guide to [requesting a payment data export](https://docs.stripe.com/get-started/data-migrations/pan-export). Stripe doesn't include subscriptions or payment history in that export, so pull those from the Stripe API or Dashboard.
 
 # How Schematic supports your migration
 
