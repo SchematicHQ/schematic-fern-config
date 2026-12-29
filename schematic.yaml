@@ -25510,10 +25510,29 @@ components:
         credit_bundle_id:
           type: string
           description: The credit bundle a payment for the rate plan grants
+        grant_on:
+          allOf:
+            - $ref: '#/components/schemas/ZuoraCreditGrantOn'
+          description: >-
+            When the bundle is granted: once the invoice is paid in full
+            (payment) or as soon as it posts (invoice). Omitted, a new mapping
+            grants on payment and an existing one keeps its timing and
+            withdrawal.
+          nullable: true
         rate_plan_id:
           type: string
           description: ID of the Zuora product rate plan the credit bundle is sold as
           maxLength: 255
+        withdraw_after_days:
+          type: integer
+          description: >-
+            For a bundle granted on invoice, the days past due after which the
+            credits left on a still-unpaid invoice are withdrawn. Null never
+            withdraws them while the invoice is open.
+          format: int64
+          nullable: true
+          maximum: 365
+          minimum: 0
       required:
         - credit_bundle_id
         - rate_plan_id
@@ -26561,6 +26580,12 @@ components:
           type: string
         credit_name:
           type: string
+        grant_on:
+          allOf:
+            - $ref: '#/components/schemas/ZuoraCreditGrantOn'
+          description: >-
+            When the bundle is granted: once the invoice is paid in full
+            (payment) or as soon as it posts (invoice)
         id:
           type: string
         rate_plan_id:
@@ -26573,6 +26598,14 @@ components:
         updated_at:
           type: string
           format: date-time
+        withdraw_after_days:
+          type: integer
+          description: >-
+            For a bundle granted on invoice, the days past due after which the
+            credits left on a still-unpaid invoice are withdrawn. Null never
+            withdraws them while the invoice is open.
+          format: int64
+          nullable: true
       required:
         - created_at
         - credit_bundle_id
@@ -26580,10 +26613,16 @@ components:
         - credit_bundle_status
         - credit_id
         - credit_name
+        - grant_on
         - id
         - rate_plan_id
         - updated_at
       title: ZuoraCreditBundleMapping
+    ZuoraCreditGrantOn:
+      type: string
+      enum:
+        - invoice
+        - payment
     ZuoraIntegrationConfig:
       type: object
       properties:
