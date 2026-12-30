@@ -651,6 +651,14 @@ components:
         line_key:
           type: string
           nullable: true
+        others_off_next_period:
+          type: integer
+          description: >-
+            For a discount still to run, what the subscription's other discounts
+            take off a full period from the next one if this discount ends, in
+            minor units of currency. Usage billed in arrears is left out.
+          format: int64
+          nullable: true
         periods_used:
           type: integer
           description: How many billing periods the discount has taken money off.
@@ -1437,6 +1445,14 @@ components:
           type: string
         line_key:
           type: string
+          nullable: true
+        others_off_next_period:
+          type: integer
+          description: >-
+            For a discount still to run, what the subscription's other discounts
+            take off a full period from the next one if this discount ends, in
+            minor units of currency. Usage billed in arrears is left out.
+          format: int64
           nullable: true
         periods_used:
           type: integer
@@ -20866,10 +20882,15 @@ components:
         discounts:
           type: array
           description: >-
-            Discounts the subscription a custom plan's first publish starts
-            carries from its first invoice, by discount_id or defined inline
-            with new. Only when Schematic bills the company, and not with a
-            trial.
+            Only when Schematic bills the company. On a custom plan's first
+            publish, the discounts the subscription it starts carries from its
+            first invoice, by discount_id or defined inline with new, and not
+            with a trial. On a republish, the subscription's whole set of
+            discounts from its next period: keep one it carries by
+            applied_discount_id, and any it carries that are left out end then.
+            Left out entirely, a republish keeps every discount except those on
+            a line or plan base price the new version no longer bills, which end
+            when the company moves.
           items:
             $ref: '#/components/schemas/SetDiscount'
           nullable: true
@@ -21028,6 +21049,55 @@ components:
         - excluded_company_ids
         - migration_strategy
       title: PublishPlanVersionRequestBody
+    PublishPreviewDiscountResponseData:
+      type: object
+      properties:
+        amount_off_per_period:
+          type: integer
+          description: >-
+            What the discount takes off a full billing period, in minor units.
+            Zero on a credit's usage billed in arrears, which is reduced at
+            close.
+          format: int64
+        applied_discount_id:
+          type: string
+          description: Set for a discount the subscription already carries.
+          nullable: true
+        applies_to:
+          $ref: '#/components/schemas/DiscountTarget'
+        line_key:
+          type: string
+          nullable: true
+      required:
+        - amount_off_per_period
+        - applies_to
+      title: PublishPreviewDiscountResponseData
+    PublishPreviewDiscountsResponseData:
+      type: object
+      properties:
+        discounts:
+          type: array
+          description: >-
+            The subscription's discounts once the version lands: those in the
+            request, in its order, or without discounts in the request, every
+            one it carries except those in ending_applied_discount_ids.
+          items:
+            $ref: '#/components/schemas/PublishPreviewDiscountResponseData'
+          maxItems: 1000
+        ending_applied_discount_ids:
+          type: array
+          description: >-
+            Discounts the subscription carries that end because the new version
+            no longer bills the line or plan base price they reduce. Only when
+            the request leaves discounts out; a request that keeps one is
+            refused.
+          items:
+            type: string
+          maxItems: 1000
+      required:
+        - discounts
+        - ending_applied_discount_ids
+      title: PublishPreviewDiscountsResponseData
     PublishPreviewIntervalChangeResponseData:
       type: object
       properties:
@@ -21169,6 +21239,14 @@ components:
           description: >-
             Whether the amendment invoice is emailed when the publish request
             leaves send_invoice out.
+        discounts:
+          allOf:
+            - $ref: '#/components/schemas/PublishPreviewDiscountsResponseData'
+          description: >-
+            What the company's discounts do once the new version lands, from the
+            subscription's next period. Null when Schematic doesn't bill the
+            subscription.
+          nullable: true
         earliest_end_date:
           type: string
           description: >-
