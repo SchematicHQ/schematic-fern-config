@@ -20815,11 +20815,15 @@ components:
           description: >-
             The date the contract term starts. A past date backdates the
             subscription so the first invoice covers the term from this date to
-            the renewal date, and requires billing_cycle_anchor. A future date,
-            at most a year away, holds the publish: the company stays on its
-            current plan, and the subscription starts on that date, renews one
-            billing period later and sends its first invoice then. A future date
-            takes no billing_cycle_anchor, prorate_first_period, trial or
+            the renewal date, every billing period since included, and requires
+            billing_cycle_anchor. A future date, at most a year away, holds the
+            publish: the company stays on its current plan, and the subscription
+            starts on that date, renews one billing period later and sends its
+            first invoice then. A plan billed by Schematic can instead renew on
+            a billing_cycle_anchor no more than one billing period after a
+            future start, with prorate_first_period choosing whether that first
+            period is billed. A future date otherwise takes no
+            billing_cycle_anchor or prorate_first_period, and takes no trial or
             charge_automatically, and needs a company with no subscription. For
             a plan billed by Schematic a future date is moved to 00:00 UTC on
             its day and takes no discounts. Only honored on a first publish that
@@ -21514,9 +21518,10 @@ components:
           description: >-
             The date the contract term starts. A past date backdates the
             subscription so the first invoice covers the term from this date to
-            the renewal date. Requires billing_cycle_anchor. When both are
-            omitted, the term pinned at finalize is reissued. Only honored when
-            the retry creates a subscription.
+            the renewal date, every billing period since included. Requires
+            billing_cycle_anchor. When both are omitted, the term pinned at
+            finalize is reissued. Only honored when the retry creates a
+            subscription.
           format: date-time
           nullable: true
         customer_email:
