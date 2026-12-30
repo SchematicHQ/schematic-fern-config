@@ -158,7 +158,12 @@ Policies can be created and managed with a secret API key, which lets you set li
 | `GET` | `/billing/credits/spend-policies/usage` | List policies with their spend in the current period |
 | `GET` | `/billing/credits/spend-policies/count` | Count policies |
 
-A policy names its credit type and exactly one of `company_id` or `user_id`. Set `window_amount` and `window_unit` for a limit with a period, or `max_per_draw` for a per-draw limit. A policy holds one or the other, so a company that needs both gets two policies.
+A policy names its credit type and who it applies to:
+
+- To limit a whole company, set `company_id` alone.
+- To limit one user's spend in a company, set `company_id` and `user_id`. The user must belong to that company. You can leave out `company_id` when the user belongs to only one company.
+
+Set `window_amount` and `window_unit` for a limit with a period, or `max_per_draw` for a per-draw limit. A policy holds one or the other, so a company that needs both gets two policies.
 
 ```bash
 curl -X POST https://api.schematichq.com/billing/credits/spend-policies \
@@ -166,6 +171,7 @@ curl -X POST https://api.schematichq.com/billing/credits/spend-policies \
   -H "Content-Type: application/json" \
   -d '{
     "billing_credit_id": "bilcr_EXAMPLE0123456789",
+    "company_id": "comp_EXAMPLE0123456789",
     "user_id": "user_EXAMPLE0123456789",
     "window_amount": 100,
     "window_unit": "day",
@@ -176,10 +182,10 @@ curl -X POST https://api.schematichq.com/billing/credits/spend-policies \
 | Field | Values |
 | --- | --- |
 | `billing_credit_id` | The credit type the policy limits. Required |
-| `company_id` | The company the policy applies to. Set this or `user_id` |
-| `user_id` | The user the policy applies to. Set this or `company_id` |
+| `company_id` | The company the policy applies in. Required unless you set `user_id` for a user who belongs to only one company |
+| `user_id` | The user the policy applies to. Leave it out to limit the whole company |
 | `window_amount` | Credits allowed per period. Requires `window_unit` |
-| `window_unit` | `hour`, `day`, `week`, `month`, or `billing_period`. `billing_period` is for `company_id` policies only |
+| `window_unit` | `hour`, `day`, `week`, `month`, or `billing_period`. `billing_period` is for whole-company policies only |
 | `max_per_draw` | Credits allowed in a single draw. Set this or `window_amount` |
 | `label` | Optional, up to 255 characters |
 
