@@ -379,12 +379,24 @@ components:
           type: string
           description: Restrict the export to audit log entries from this actor type
           nullable: true
+        company_id:
+          type: string
+          description: >-
+            Restrict the export to audit log entries for this company ID
+            (starting with 'comp_')
+          nullable: true
         end_time:
           type: string
           description: >-
             Restrict the export to audit log entries that started before this
             time
           format: date-time
+          nullable: true
+        end_user_id:
+          type: string
+          description: >-
+            Restrict the export to entries made with a temporary access token
+            issued for this user ID (starting with 'user_')
           nullable: true
         export_type:
           type: string
@@ -27259,12 +27271,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "audit-log" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -27309,6 +27324,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       q:
                         type: string
                         maxLength: 512
@@ -27423,12 +27439,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "audit-log" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -27469,6 +27488,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       q:
                         type: string
                         maxLength: 512
@@ -38650,12 +38670,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "event" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -38701,6 +38724,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       user_id:
                         type: string
                     title: ListEventsParams
@@ -48563,12 +48587,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "user" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -48608,6 +48635,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       plan_id:
                         type: string
                         description: Filter users by plan ID (starts with plan_)
@@ -49049,12 +49077,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "credit-ledger" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -49095,6 +49126,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       source_event_id:
                         type: string
                         description: >-
@@ -49213,12 +49245,15 @@ paths:
             minimum: 0
         - name: offset
           in: query
-          description: Page offset (default 0)
+          description: >-
+            Page offset (default 0); at most 50000, use POST /data-exports with
+            export_type "credit-ledger" to export the full result set
           schema:
             type: integer
             description: Page offset (default 0)
             format: int64
             example: '0'
+            maximum: 50000
       responses:
         '200':
           description: OK
@@ -49255,6 +49290,7 @@ paths:
                         description: Page offset (default 0)
                         format: int64
                         example: '0'
+                        maximum: 50000
                       source_event_id:
                         type: string
                         description: >-
