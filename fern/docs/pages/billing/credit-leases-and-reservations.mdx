@@ -173,9 +173,9 @@ Read `granted_amount` rather than assuming the requested amount was granted.
 
 A reservation reserves credits for one operation. Taking it debits the full amount from the company's grants, and it closes when you report what the operation actually used.
 
-Take one with `POST /billing/credits/reservations`, passing the company, the credit type, and the amount.
+Take one with `POST /billing/credits/reservations`, passing the company, the credit type, and the amount. Include `user_id` to apply that user's [usage controls](/billing/usage-controls) as well as the company's.
 
-When two operations race for the last of a balance, exactly one succeeds. A balance that cannot cover the full amount returns a `402` and consumes nothing. Reservations are never partially funded, unlike leases; see [Partial funding](#partial-funding). Send an `idempotency_key` to make retries safe. The same key returns the original reservation, and the same key with a different company, credit type, or amount returns a `409`.
+When two operations race for the last of a balance, exactly one succeeds. A balance that cannot cover the full amount returns a `402` and consumes nothing. Reservations are never partially funded, unlike leases; see [Partial funding](#partial-funding). Send an `idempotency_key` to make retries safe. The same key returns the original reservation, and the same key with a different company, user, credit type, or amount returns a `409`.
 
 Many reservations can be open at once for one company and credit type, alongside a lease if one exists. The company's reserved balance is the sum of every open lease and reservation.
 
@@ -201,7 +201,7 @@ Monitor the work a reservation covers, and release the reservation when that wor
 
 ### Spend controls while a reservation is open
 
-[Usage controls](/billing/usage-controls) count the whole reserved amount when the reservation is taken. [Auto top-up](/billing/credit-bundles-and-top-ups#auto-top-up) and [credit limit webhooks](/integrations/webhooks/entitlement-triggers#credit-trigger-events) respond to the settling track event, not to the reservation. A reservation that takes the balance below a top-up threshold does not trigger a top-up until it settles, so other operations can be refused in the meantime.
+[Usage controls](/billing/usage-controls) count the whole reserved amount when the reservation is taken, then adjust to the actual usage when it settles. [Auto top-up](/billing/credit-bundles-and-top-ups#auto-top-up) and [credit limit webhooks](/integrations/webhooks/entitlement-triggers#credit-trigger-events) respond to the settling track event, not to the reservation. A reservation that takes the balance below a top-up threshold does not trigger a top-up until it settles, so other operations can be refused in the meantime.
 
 Credits [billed in arrears](/billing/empty-credit-balances#bill-in-arrears) behave the same way. A reservation taken against them draws on the [overdraft limit](/billing/empty-credit-balances#overdraft-limit) until it settles.
 
