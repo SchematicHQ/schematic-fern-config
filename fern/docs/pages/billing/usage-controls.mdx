@@ -51,9 +51,11 @@ Schematic applies policies wherever a draw is decided, which is during flag chec
 | --- | --- | --- | --- |
 | [Flag check](/feature-management/flags) | The usage the check describes, or one unit at the feature's consumption rate when the check describes none | Applied | Applied |
 | [Check and reserve](/billing/credit-leases-and-reservations#checking-and-reserving-in-one-call) | The cost of the operation being reserved | Applied | Applied |
-| [Reservation](/billing/credit-leases-and-reservations#reservations) | The reservation amount | Applied | Not applied, because a reservation names no user |
+| [Reservation](/billing/credit-leases-and-reservations#reservations) | The reservation amount | Applied | Applied when the request includes `user_id` |
 | [Lease](/billing/credit-leases-and-reservations#leases) acquire or extend | The amount requested | Applied | Applied when the request includes `user_id` |
 | Track event | Never refused. The usage counts toward every period's limit | Counted | Counts that user's share |
+
+A reservation counts toward the limits that apply to it as soon as it is taken, so several open reservations cannot add up to more than a limit allows. When it settles, the count changes to what the operation used. Releasing it, or letting it expire, takes the full amount back off. A lease is checked against the limits when it is acquired or extended, but only the usage tracked against it counts.
 
 When a policy refuses a flag check, the flag returns false and the check's reason names the policy, such as `A draw of 2.5 credits exceeds the user limit of 25 credits per hour`. Your app handles that the same way it handles a company that has run out of credits.
 
