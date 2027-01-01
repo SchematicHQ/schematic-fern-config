@@ -72,6 +72,12 @@ Bill in arrears lets a company keep using credit-metered features after its bala
 | **Maximum Limit** | The highest limit a company can choose, shown once companies can set their own. Leave it empty for no maximum. |
 | **Let companies turn off billing in arrears** | Lets a company stop its usage at zero for this credit. See [Turning billing in arrears off](#turning-billing-in-arrears-off). |
 
+### Pay-as-you-go plans with no included credits
+
+To sell a pay-as-you-go plan on the same credit another plan includes, add a credit grant for that credit with a **Credit Amount** of 0 and choose Bill in arrears. Add the features as credit burndown, with the same [consumption rates](/billing/credit-burndown#4-add-features-and-set-their-consumption-rates) as the other plan. A company on the plan starts at a balance of zero, and Schematic charges the **Postpaid Rate** for every credit it uses.
+
+A grant of 0 credits has to be a fixed amount included in the plan price. It can't scale [per license](/billing/seat-and-agent-budgets) or be [billed as its own line](/billing/credit-burndown#billed-credit-grants).
+
 ### How the charges are invoiced
 
 After each invoice window closes, Schematic raises a standalone Stripe invoice for the credits consumed past zero in that window, separate from the subscription invoice, with one line such as "AI Tokens used past your balance: 1,200 AI Tokens at \$0.02 each".
