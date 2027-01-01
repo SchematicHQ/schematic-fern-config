@@ -163,6 +163,30 @@ async function fetchAccessToken() {
 }
 ```
 
+## Routing requests through a proxy
+
+`apiUrl` on `SchematicProvider` replaces `https://api.schematichq.com` as the base URL for the billing requests the components and hooks make, so the browser can reach Schematic through a proxy you run:
+
+{/* samples: nocheck the provider tag is shown open; the apiUrl prop is the point */}
+```tsx
+<SchematicProvider
+  publishableKey="pk_…"
+  apiUrl="https://billing-proxy.example.com"
+  session={{ company: company.id, token: fetchAccessToken }}
+>
+```
+
+The proxy passes the method, path, query string, and body through unchanged, along with two headers:
+
+| Header | Direction | Carries |
+| --- | --- | --- |
+| `X-Schematic-Api-Key` | Request | The access token, or the publishable key for a public catalog read or a flag check |
+| `X-Checkout-Session-ID` | Request and response | The checkout session |
+
+Return Schematic's status codes as they are, because the client mints a new token when it gets a 401. When the proxy is on a different origin from your app, its CORS policy has to allow the `Content-Type`, `X-Schematic-Api-Key`, `X-Schematic-Client-Version`, and `X-Checkout-Session-ID` request headers and expose `X-Checkout-Session-ID`.
+
+Real-time flag checks and events connect to their own hosts, which `webSocketUrl` and `eventUrl` on the provider replace.
+
 ## Using the client directly
 
 Outside React, or in a framework of your own, the same session drives `SchematicBillingClient`:
