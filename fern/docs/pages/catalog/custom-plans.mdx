@@ -60,6 +60,20 @@ The **Custom plan invoice** card on the company's profile shows the same status.
 
 <Info>In sandbox environments, Stripe does not send invoice emails by default. See the [Stripe FAQ](/integrations/stripe-troubleshooting) if an expected invoice email does not arrive.</Info>
 
+### Discounting a custom plan
+
+To discount a custom plan, create a coupon in Stripe, then pick it under **Discount** when you finalize. Schematic attaches the coupon to the company's subscription, so the coupon's duration in Stripe decides which invoices it reduces:
+
+| Coupon duration | What it discounts |
+| --- | --- |
+| Once | The first invoice |
+| Repeating | Each invoice until the number of months you set has passed |
+| Forever | The first invoice and every renewal |
+
+### Letting the company change its seats
+
+A company on a custom plan can add and remove seats itself when the plan prices the seat feature as [pay in advance](/billing/usage-based-billing#pay-in-advance). Set the starting quantity on the custom plan, and the company changes it through the [components](/components/overview) in your app. Added seats are invoiced on the payment terms you set at finalization, so the company doesn't need a card on file.
+
 ## Renewal
 
 The **Renewal** setting, under the plan's price when you create or edit a custom plan, decides what happens to the company when the term ends.
