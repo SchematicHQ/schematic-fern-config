@@ -225,6 +225,19 @@ Components allow users to:
 
 If you prefer to make changes directly in Stripe, Schematic will automatically sync those updates and update plans, add-ons, and entitlements.
 
+If you build your own upgrade UI, call the [checkout API](/components/build-your-own/checkout-api) from it rather than updating the Stripe subscription yourself. The checkout API applies your [plan change rules](/catalog/lifecycle#plan-change-rules) and [plan activation](/catalog/lifecycle#plan-activation) setting to each change. A change your code makes in Stripe syncs to Schematic after the fact, so neither applies to it, and a company can move to a plan whose limits it already exceeds.
+
+### Discounted and flat-price deals
+
+Whether a company with a negotiated price stays on your standard plan depends on the deal:
+
+| Deal | How to set it up |
+| --- | --- |
+| A percentage or a fixed amount off a standard plan | Create a coupon in Stripe, then pick it under **Discount** in Manage Plan. The company stays on the standard plan and receives the new versions you migrate it to. |
+| A flat price, or different terms or entitlements | Create a [custom plan](/catalog/custom-plans) for the company. The custom plan has its own versions, so you publish entitlement changes to it separately. |
+
+A coupon belongs to the Stripe subscription and lasts for the duration you set in Stripe. When the company upgrades to another standard plan, the coupon stays on the subscription and discounts the new plan's price. A [feature rollout](/catalog/guides/feature-rollout) adds a feature to standard and custom plans in one pass.
+
 ### Not using Stripe
 
 If you're not using Stripe, manage a company's plan directly on the company profile page in Schematic.
