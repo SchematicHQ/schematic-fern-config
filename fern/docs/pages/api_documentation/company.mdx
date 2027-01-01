@@ -47,6 +47,12 @@ Keys must be unique across all companies in Schematic.
 Plans the company is assigned to, including its base plan and add-ons.
 </ParamField>
 
+### Finding a company
+
+The search box on the **Companies** page and the `q` parameter on [List companies](/api-reference/companies/list-companies) search three things: company names, key values, and the values of string traits. Enter the value on its own, such as `48213`. A search for `tenant_id=48213` finds nothing, because the names of keys and traits are not searched.
+
+Traits sent as numbers, booleans, or dates are not searched either. If you look companies up by an identifier from another system, store it as a [key](/developer_resources/key_management) rather than a trait. Each key value belongs to one company, so [Look up company](/api-reference/companies/lookup-company) returns that company directly.
+
 <Aside>
 
 ```json Response
