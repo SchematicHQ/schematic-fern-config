@@ -63,9 +63,15 @@ jobs:
               'Review the diff against the upstream READMEs before merging: whatever landed in an SDK repo lands on the docs site.' \
               > /tmp/pr-body.md
 
-            gh pr create \
+            pr_url=$(gh pr create \
               --head "$BRANCH" \
               --base main \
               --title "chore(docs): sync SDK pages with their repo READMEs" \
-              --body-file /tmp/pr-body.md
+              --body-file /tmp/pr-body.md)
+
+            # REST, not `gh pr create --reviewer`: gh resolves teams over
+            # GraphQL, which the Actions token cannot read.
+            gh api --method POST "repos/{owner}/{repo}/pulls/${pr_url##*/}/requested_reviewers" \
+              -f 'team_reviewers[]=devtools' >/dev/null \
+              || echo "::warning::Could not request review from the devtools team"
           fi

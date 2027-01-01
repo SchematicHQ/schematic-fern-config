@@ -141,6 +141,12 @@ if ! git diff --quiet origin/main -- fern/apis/api/generators.yml; then
     pr_number=$(gh pr list --state open --head "$BRANCH_NAME" --json number --jq '.[0].number' 2>/dev/null || echo "")
     echo "Created PR: $pr_url"
     set_output "pr_number" "$pr_number"
+
+    # REST, not `gh pr create --reviewer`: gh resolves teams over GraphQL,
+    # which the Actions token cannot read.
+    gh api --method POST "repos/{owner}/{repo}/pulls/$pr_number/requested_reviewers" \
+      -f 'team_reviewers[]=devtools' >/dev/null \
+      || echo "::warning::Could not request review from the devtools team"
   fi
 else
   echo "No changes detected: main is already on these generator versions"
