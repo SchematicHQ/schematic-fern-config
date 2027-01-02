@@ -36,6 +36,7 @@ declare global {
   const plan: { id: string; name?: string };
   const paymentMethodId: string;
   const isBillingAdmin: boolean;
+  const schematicUserId: string;
 }
 
 export {};

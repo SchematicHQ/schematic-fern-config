@@ -1,0 +1,174 @@
+---
+title: Balance Badge
+description: One credit's balance as a pill for the app shell. What is left, a meter of the share used, and when it resets, turning amber near a limit and red at one.
+slug: components/drop-in/balance-badge
+---
+
+`BalanceBadge` shows one of the signed-in company's credits as a pill for your app's header: what is left, a meter of the share used, and when it resets. It turns amber near a limit and red at one, and hovering or focusing it shows the exact reset and the spend limits that apply. It reads the company's credit balances and spend limits, so it needs a `session` on the provider as described in the [Drop-in components overview](/components/drop-in/overview#the-session).
+
+## Usage
+
+```tsx
+import { SchematicProvider } from "@schematichq/schematic-react";
+import {
+  BalanceBadge,
+  SchematicStyles,
+} from "@schematichq/schematic-components/elements";
+
+<SchematicProvider publishableKey={publishableKey} session={session}>
+  <SchematicStyles />
+  <BalanceBadge creditId="bcr_ai" href="/billing" userId={schematicUserId} />
+</SchematicProvider>;
+```
+
+## Whose limits count
+
+A spend limit on the whole company always counts. A limit on one member counts only when `userId` is that member's Schematic user id, because the session names a company, not the person looking. Without `userId` the badge shows the company's limits alone.
+
+Where the account has no spend limits, the badge shows the balance alone. If the limits can't be read for another reason, it still shows the balance, and the tooltip says the limits couldn't be loaded.
+
+The balance changes when the page loads, when the data is refetched, and when you call `useInvalidateBillingData()` after a purchase or a run.
+
+## Props
+
+| Prop | Default | Effect |
+| --- | --- | --- |
+| `creditId` | | The credit to show. The company's only credit when absent. |
+| `href`, `target` | | The pill links here. |
+| `onClick` | | The pill is a button that calls this. Wins over `href`. |
+| `showMeter` | `true` | The meter of the share used. |
+| `showReset` | `true` | When the balance or limit resets. |
+| `warnAt` | `80` | Percent used that turns the badge amber. |
+| `userId` | | The viewer's Schematic user id, so their own spend limits count. |
+| `className` | | Added to the root alongside `schematic-balance-badge`. |
+| `locale` | | BCP 47 tag for number and date formatting. Falls back to the provider's `locale`, then the viewer's language. |
+| `strings` | | Copy for this component by key. Wins over the provider's `strings` and `translate`. |
+
+Without `href` or `onClick` the pill does nothing when clicked, but it still takes focus so the tooltip reaches a keyboard.
+
+## States
+
+The pill follows whichever is closer to running out: the balance, or an hourly, daily, weekly, or monthly spend limit that applies. A limit takes over once it is tighter than the balance and at `warnAt` or over; until then the pill shows the balance. When several are used up at once, the pill shows the one that unlocks last, so its unlock time holds.
+
+On a credit billed in arrears, usage continues past zero. Once the grant is used up the pill turns amber, showing "0 AI credits" until extra usage is drawn and the extra used after that, and the tooltip adds the overage limit. It turns red only when the extra reaches the [overage limit](/components/drop-in/overage-limit), with no unlock date, since extra usage resumes when the limit is raised or the invoice is paid.
+
+| State | Pill |
+| --- | --- |
+| Under `warnAt` | "2,450 AI credits", the meter, "Resets Aug 31" |
+| At `warnAt` or over | The amount and meter turn amber; a reset within a day reads "Resets 6:00 PM" |
+| Balance ran out | Red, "Out of AI credits", the meter, "Unlocks Aug 31" |
+| A limit reached | Red, "Daily limit reached", the meter, "Unlocks 12:00 AM" |
+| Past zero, billed in arrears | Amber, "120 extra AI credits used" |
+| Overage limit reached | Red, "Overage limit reached" |
+| Loading | An empty pill with a pulsing bar |
+
+The meter fills with the share used. It is hidden from screen readers, which read the share from visually hidden text beside it, such as "51% used" or "88% of the daily limit used". The tooltip lists the balance with its reset, each spend limit that applies with its reset in the viewer's time zone, and the smallest per-use limit. A company's billing-period limit reads as monthly. The pointer can move onto the tooltip without it closing, and Escape hides it until the pill is hovered or focused again.
+
+## When it renders nothing
+
+The component renders nothing when the company holds no credit, when it holds several and `creditId` is absent, when it holds none of the `creditId` asked for, and when the balances can't be read, since a pill has no room for a retry. In development it logs why for several credits without `creditId`, an unknown `creditId`, a `creditId` the company holds no grant of, and a failed read.
+
+## Strings
+
+Every word the component renders resolves through `strings` on the component, then on the provider, then the provider's `translate`, then English. See [Localization](/components/drop-in/localization) for how the chain works. These are the component's own keys:
+
+| Key | Default |
+| --- | --- |
+| `balanceBadgeLoading` | Loading credit balance, read by assistive technology while the skeleton shows |
+| `balanceBadgeAmount` | `{{amount}} {{units}}` |
+| `balanceBadgeResetsOn` | `Resets {{date}}` |
+| `balanceBadgeResetsAt` | `Resets {{time}}` |
+| `balanceBadgeUnlocksOn` | `Unlocks {{date}}` |
+| `balanceBadgeUnlocksAt` | `Unlocks {{time}}` |
+| `balanceBadgeOutOf` | `Out of {{units}}` |
+| `balanceBadgeLimitReachedHourly` | Hourly limit reached |
+| `balanceBadgeLimitReachedDaily` | Daily limit reached |
+| `balanceBadgeLimitReachedWeekly` | Weekly limit reached |
+| `balanceBadgeLimitReachedMonthly` | Monthly limit reached |
+| `balanceBadgeLeft` | `{{remaining}} of {{total}} {{units}} left.` |
+| `balanceBadgeResetsExact` | `Resets {{dateTime}}.` |
+| `balanceBadgeLimitUser` | `Your {{period}} limit: {{consumed}} of {{limit}} used.` |
+| `balanceBadgeLimitCompany` | `Your team's {{period}} limit: {{consumed}} of {{limit}} used.` |
+| `balanceBadgePeriodHourly` | hourly |
+| `balanceBadgePeriodDaily` | daily |
+| `balanceBadgePeriodWeekly` | weekly |
+| `balanceBadgePeriodMonthly` | monthly |
+| `balanceBadgePerUse` | `Up to {{limit}} {{units}} per use.` |
+| `balanceBadgeExtraUsed` | `{{amount}} extra {{units}} used` |
+| `balanceBadgeOverageReached` | Overage limit reached |
+| `balanceBadgeOverage` | `{{amount}} extra {{units}} used of {{limit}} allowed.` |
+| `balanceBadgeOverageNoLimit` | `{{amount}} extra {{units}} used, billed at the end of the period.` |
+| `balanceBadgeLimitsError` | Spend limits couldn't be loaded. |
+| `balanceBadgeMeterUsed` | `{{percent}}% used`, read by assistive technology in place of the meter |
+| `balanceBadgeMeterLimit` | `{{percent}}% of the {{period}} limit used` |
+| `balanceBadgeMeterOverage` | `{{percent}}% of the overage limit used` |
+
+```tsx
+<BalanceBadge strings={{ balanceBadgeResetsOn: "Renews {{date}}" }} />
+```
+
+## Markup
+
+This is what the component renders, for a host styling it without `SchematicStyles`. [Styling and theming](/components/drop-in/styling) lists the shared classes.
+
+```html
+<span class="schematic-balance-badge" data-state="ready" data-tone="ok">
+  <span class="schematic-tooltip" data-placement="bottom" data-align="end">
+    <!-- an <a> with href, a <button> with onClick, else a <span tabindex="0"> also classed schematic-balance-badge__pill--static -->
+    <a class="schematic-cta schematic-cta--small schematic-cta--ghost schematic-balance-badge__pill" href="/billing" aria-describedby="…">
+      <!-- also schematic-error when blocked -->
+      <span class="schematic-balance-badge__amount">2,450 AI credits</span>
+      <!-- with showMeter; schematic-meter--warning or schematic-meter--over by tone -->
+      <span class="schematic-meter schematic-balance-badge__meter" aria-hidden="true">
+        <span class="schematic-meter__fill" style="width: 51%"></span>
+      </span>
+      <span class="schematic-hidden">51% used</span>
+      <!-- with showReset -->
+      <span class="schematic-muted schematic-small schematic-balance-badge__reset">Resets Aug 31</span>
+    </a>
+    <span class="schematic-tooltip__content" id="…" role="tooltip">
+      2,450 of 5,000 AI credits left. Resets Aug 31, 12:00 AM EDT.<br />
+      Your daily limit: 10 of 50 used. Resets 6:00 PM EDT.
+    </span>
+  </span>
+</span>
+```
+
+`data-tone` is `ok`, `warning`, or `blocked`. `data-placement` (`top` or `bottom`) and `data-align` (`start`, `center`, or `end`) say where the tooltip opened; it prefers below the pill, end-aligned, and moves to fit the viewport.
+
+The pill fits its container. In a narrow one it wraps: the amount breaks onto a second line, while the meter keeps its width and the reset stays on one line. A host styling the classes itself should allow the same, or a long credit name runs past the container.
+
+A server-rendered page gets the pill without its reset and the tooltip without its times, since both depend on the clock and the viewer's time zone. The browser fills them in after hydration, so the two renders match.
+
+While the balances and spend limits load, the root carries `data-state="pending"` and `aria-busy="true"`, with a visually hidden `schematic-hidden` loading label and an `aria-hidden` pill holding a `schematic-skeleton` with one `schematic-skeleton__cell` of `data-column="badge"`.
+
+## Build it yourself
+
+[`useCreditBalances`](/components/build-your-own/hooks#usecreditbalances) returns the balances, and [`useCreditSpendPolicies`](/components/build-your-own/hooks#usecreditspendpolicies) the company's spend limits. [`deriveBalanceBadge`](/components/build-your-own/derivations#balance-badge) picks the credit, keeps the limits that apply to `userId`, and works out the state the component shows. Wait for the spend limits too, or the pill shows the balance's state first and a member's limit a moment later.
+
+```tsx
+import {
+  deriveBalanceBadge,
+  useCreditBalances,
+  useCreditSpendPolicies,
+} from "@schematichq/schematic-components/elements";
+
+function Balance({ userId }: { userId: string }) {
+  const { data } = useCreditBalances();
+  const policies = useCreditSpendPolicies();
+  const settled = policies.data !== undefined || policies.error !== undefined;
+  const view =
+    data &&
+    settled &&
+    deriveBalanceBadge(data, { locale: "en-US", policies: policies.data, userId });
+  if (!view) {
+    return null;
+  }
+
+  return (
+    <a href="/billing" data-tone={view.tone}>
+      {view.remaining.amount} {view.remaining.units} · {view.percent}% used
+    </a>
+  );
+}
+```

@@ -277,7 +277,7 @@ type SpendPolicyChanges = { maxPerDraw?: number; windowAmount?: number; windowUn
 type SpendWindowUnit = "hour" | "day" | "week" | "month" | "billing_period";
 ```
 
-The company's [usage controls](/billing/usage-controls) with the writes on them, read from `GET /company/credits/spend-policies`: the caps on the whole company and on each person in it. This is the hook for a customer's admin managing limits from inside your product. To show a person the caps that bind them, updated live as they spend, use `useSchematicCreditSpendPolicies` from `@schematichq/schematic-react` instead. One list backs every call, so `credits` filters by credit id without another request.
+The company's [usage controls](/billing/usage-controls) with the writes on them, read from `GET /company/credits/spend-policies`: the caps on the whole company and on each person in it. Use it for a customer's admin managing limits from inside your product, or to show one person the caps that bind them, as the [Balance Badge](/components/drop-in/balance-badge) does by matching the person's `userId`. For caps that update live as the person spends, use `useSchematicCreditSpendPolicies` from `@schematichq/schematic-react`. One list backs every call, so `credits` filters by credit id without another request.
 
 | Field | Meaning |
 | --- | --- |
